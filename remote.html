@@ -30,6 +30,7 @@
       --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.045) 50%, rgba(0, 0, 0, 0.84) 100%);
       --btn-default-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.045) 48%, rgba(0, 0, 0, 0.8) 100%);
       --btn-prev-bg: linear-gradient(170deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.025) 55%, rgba(0, 0, 0, 0.86) 100%);
+      --btn-blackout-bg: linear-gradient(170deg, rgba(148, 163, 184, 0.12) 0%, rgba(15, 23, 42, 0.45) 55%, rgba(0, 0, 0, 0.92) 100%);
       --btn-pressed-bg: rgba(255, 255, 255, 0.14);
       --next-bg: linear-gradient(165deg, rgba(167, 139, 250, 0.36) 0%, rgba(124, 58, 237, 0.25) 52%, rgba(12, 8, 24, 0.85) 100%);
       --next-border: rgba(196, 181, 253, 0.44);
@@ -82,6 +83,7 @@
       --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0.86) 100%);
       --btn-default-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(248, 248, 250, 0.88) 100%);
       --btn-prev-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(246, 246, 248, 0.9) 100%);
+      --btn-blackout-bg: linear-gradient(180deg, rgba(39, 39, 42, 0.12) 0%, rgba(24, 24, 27, 0.22) 100%);
       --btn-pressed-bg: rgba(0, 0, 0, 0.07);
       --next-bg: linear-gradient(165deg, rgba(167, 139, 250, 0.36) 0%, rgba(139, 92, 246, 0.24) 60%, rgba(255, 255, 255, 0.92) 100%);
       --next-border: rgba(124, 58, 237, 0.36);
@@ -499,7 +501,7 @@
       animation: appleRise 0.72s var(--ease-spring) 0.04s both;
     }
 
-    .remote-view.unlocked .btn-prev {
+    .remote-view.unlocked .prev-row {
       animation: appleRise 0.72s var(--ease-spring) 0.12s both;
     }
 
@@ -526,12 +528,21 @@
       min-height: 0;
     }
 
+    .prev-row {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      min-height: 0;
+    }
+
     .glass-btn {
       --mx: 50%;
       --my: 50%;
       position: relative;
       overflow: hidden;
       width: 100%;
+      height: 100%;
       border: 1px solid var(--glass-border);
       border-radius: 28px;
       background: var(--btn-default-bg);
@@ -670,18 +681,34 @@
     }
 
     .btn-prev {
-      flex: 1;
       background: var(--btn-prev-bg);
+      padding: 12px;
     }
 
     .btn-prev .label {
-      font-size: 19px;
+      font-size: 17px;
       font-weight: 600;
       letter-spacing: -0.2px;
     }
 
     .btn-prev .sub {
-      font-size: 12px;
+      font-size: 11.5px;
+      color: var(--text-sub);
+    }
+
+    .btn-blackout {
+      background: var(--btn-blackout-bg);
+      padding: 12px;
+    }
+
+    .btn-blackout .label {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+    }
+
+    .btn-blackout .sub {
+      font-size: 11.5px;
       color: var(--text-sub);
     }
 
@@ -718,7 +745,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       .remote-view.unlocked .btn-next,
-      .remote-view.unlocked .btn-prev,
+      .remote-view.unlocked .prev-row,
       .remote-view.unlocked .sub-row,
       .status-pill.connected,
       .status-pill.connected .status-dot,
@@ -779,10 +806,17 @@
           <span class="sub">터치하여 다음 페이지로 이동</span>
         </button>
 
-        <button id="btnPrev" class="glass-btn btn-prev" type="button" aria-label="이전 슬라이드">
-          <span class="label">◀ 이전 슬라이드</span>
-          <span class="sub">터치하여 이전 페이지로 이동</span>
-        </button>
+        <div class="prev-row">
+          <button id="btnPrev" class="glass-btn btn-prev" type="button" aria-label="이전 슬라이드">
+            <span class="label">◀ 이전 슬라이드</span>
+            <span class="sub">이전 페이지</span>
+          </button>
+
+          <button id="btnBlack" class="glass-btn btn-blackout" type="button" aria-label="검은 화면">
+            <span class="label">검은 화면</span>
+            <span class="sub">화면 암전 (B)</span>
+          </button>
+        </div>
       </section>
 
       <footer class="sub-row">
@@ -1046,11 +1080,13 @@
 
     const btnNext = document.getElementById("btnNext");
     const btnPrev = document.getElementById("btnPrev");
+    const btnBlack = document.getElementById("btnBlack");
     const btnStart = document.getElementById("btnStart");
     const btnExit = document.getElementById("btnExit");
 
     bindPressFeedback(btnNext, "NEXT");
     bindPressFeedback(btnPrev, "PREV");
+    bindPressFeedback(btnBlack, "BLACK");
     bindPressFeedback(btnStart, "START");
     bindPressFeedback(btnExit, "EXIT");
   </script>

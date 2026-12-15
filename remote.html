@@ -82,7 +82,7 @@
       --err-color: #dc2626;
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
@@ -634,13 +634,17 @@
     let mqttStarted = false;
 
     function updateSlideInfoDisplay(data) {
-      if (!data || !data.active) {
+      if (!data) {
         slideInfoTextEl.textContent = "슬라이드 대기";
         return;
       }
-      const current = Number(data.current) || 0;
-      const total = Number(data.total) || 0;
-      if (current > 0 && total > 0) {
+      if (data.active === false) {
+        slideInfoTextEl.textContent = "슬라이드 대기";
+        return;
+      }
+      const current = parseInt(data.current, 10);
+      const total = parseInt(data.total, 10);
+      if (!Number.isNaN(current) && !Number.isNaN(total) && current > 0 && total > 0) {
         slideInfoTextEl.textContent = `${current} / ${total} 슬라이드`;
       } else {
         slideInfoTextEl.textContent = "슬라이드 대기";
@@ -732,15 +736,21 @@
 
       client.on("connect", () => {
         if (statusTopic) {
-          client.subscribe(statusTopic);
+          client.subscribe(statusTopic, { qos: 0 }, (err) => {
+            if (!err && isUnlocked) {
+              setStatus("연결중", "connected");
+            }
+          });
+        } else if (isUnlocked) {
+          setStatus("연결중", "connected");
         }
-        if (isUnlocked) setStatus("연결중", "connected");
       });
 
       client.on("message", (topic, message) => {
         if (topic !== statusTopic) return;
         try {
-          const data = JSON.parse(message.toString());
+          const text = message ? message.toString() : "";
+          const data = JSON.parse(text);
           updateSlideInfoDisplay(data);
         } catch (e) {}
       });
@@ -829,3 +839,8 @@
   </script>
 </body>
 </html>
+```[cite: 5]
+
+### 적용 후 확인 팁
+* GitHub 저장소에 이 `remote.html`을 올린 뒤, 폰 브라우저에서는 캐시 방지를 위해 주소 끝에 `&v=4`를 붙여 열어 보세요[cite: 5].
+* 그래도 `슬라이드 대기`로 나온다면 `ppt_remote_pc.py`에서 `get_powerpoint_slide_info()`가 COM 연결에 실패해 `{"active": False}`를 보내고 있을 가능성이 크므로, 파워포인트와 `ppt_remote_pc.exe`를 같은 권한(일반 또는 관리자)으로 실행해 확인해 보세요[cite: 4, 5].

@@ -1,141 +1,420 @@
-import base64
-import hashlib
-import json
-import tkinter as tk
-import uuid
-import paho.mqtt.client as mqtt
-import pyautogui
-import qrcode
-from PIL import ImageTk
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PPT 리모컨</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    :root {
+      --bg-base: #07090f;
+      --glass-bg: rgba(255, 255, 255, 0.055);
+      --glass-bg-hover: rgba(255, 255, 255, 0.09);
+      --glass-border: rgba(255, 255, 255, 0.13);
+      --glass-highlight: rgba(255, 255, 255, 0.22);
+      --text-main: #f5f7fb;
+      --text-sub: rgba(245, 247, 251, 0.62);
+      --accent-blue-glow: rgba(59, 130, 246, 0.35);
+      --ok-color: #34d399;
+      --warn-color: #fbbf24;
+      --err-color: #f87171;
+    }
 
-MQTT_BROKER = "broker.emqx.io"
-MQTT_PORT = 8084
-REMOTE_BASE_URL = "https://dancingsakura-kr.github.io/ppt-remote/remote.html"
-SECRET_KEY = "sakura-ppt-secret-2026"
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
 
-pyautogui.FAILSAFE = False
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
 
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 18% 15%, rgba(59, 130, 246, 0.22), transparent 45%),
+        radial-gradient(circle at 82% 78%, rgba(99, 102, 241, 0.16), transparent 48%),
+        linear-gradient(180deg, #090d16 0%, #05070c 100%);
+    }
 
-def encrypt_room_token(raw_room: str, secret: str) -> str:
-    data_bytes = raw_room.encode("utf-8")
-    key_bytes = secret.encode("utf-8")
-    cipher_bytes = bytes(b ^ key_bytes[i % len(key_bytes)] for i, b in enumerate(data_bytes))
-    return base64.urlsafe_b64encode(cipher_bytes).decode("ascii").rstrip("=")
+    .app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 14px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
 
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 15px;
+      border-radius: 18px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        inset 0 1px 0 var(--glass-highlight),
+        0 10px 28px rgba(0, 0, 0, 0.45);
+      font-size: 13px;
+    }
 
-def make_channel_hash(raw_room: str, secret: str) -> str:
-    digest = hashlib.sha256(f"{secret}:{raw_room}".encode("utf-8")).hexdigest()
-    return digest[:24]
+    .room-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      color: var(--text-main);
+    }
 
+    .room-code {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 12px;
+      color: #a5f3fc;
+    }
 
-class PPTRemoteApp:
-    def __init__(self, root: tk.Tk):
-        self.root = root
-        self.root.title("PPT QR 리모컨 (PC)")
-        self.root.geometry("360x450")
-        self.root.resizable(False, False)
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--warn-color);
+    }
 
-        # 내부 방 코드는 화면에 노출하지 않고 토큰과 해시 채널로만 사용
-        self._internal_room = uuid.uuid4().hex[:12].upper()
-        self.token = encrypt_room_token(self._internal_room, SECRET_KEY)
-        self.channel_hash = make_channel_hash(self._internal_room, SECRET_KEY)
-        self.topic = f"ppt-remote/{self.channel_hash}/cmd"
-        self.pair_url = f"{REMOTE_BASE_URL}?token={self.token}"
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 10px currentColor;
+    }
 
-        self._build_ui()
-        self._start_mqtt()
+    .status-pill.connected {
+      color: var(--ok-color);
+    }
 
-    def _build_ui(self):
-        tk.Label(
-            self.root,
-            text="폰 카메라로 QR코드를 스캔하세요",
-            font=("Malgun Gothic", 12, "bold"),
-            pady=12,
-        ).pack()
+    .status-pill.error {
+      color: var(--err-color);
+    }
 
-        qr_img = qrcode.make(self.pair_url).resize((230, 230))
-        self.tk_qr = ImageTk.PhotoImage(qr_img)
-        tk.Label(self.root, image=self.tk_qr).pack()
+    .controls-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
 
-        tk.Label(
-            self.root,
-            text="보안 채널: 암호화 적용됨 (코드 비공개)",
-            font=("Malgun Gothic", 10, "bold"),
-            fg="#0f766e",
-            pady=10,
-        ).pack()
+    .glass-btn {
+      position: relative;
+      width: 100%;
+      border: 1px solid var(--glass-border);
+      border-radius: 26px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      box-shadow:
+        inset 0 1px 0 var(--glass-highlight),
+        0 14px 34px rgba(0, 0, 0, 0.45);
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
 
-        self.status_label = tk.Label(
-            self.root,
-            text="중계 서버 연결 중...",
-            font=("Malgun Gothic", 10),
-            fg="#555555",
-        )
-        self.status_label.pack(pady=4)
+    .glass-btn:hover {
+      background: var(--glass-bg-hover);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
 
-        tk.Label(
-            self.root,
-            text="※ 파워포인트 슬라이드 쇼 화면을 한 번 클릭한 뒤 사용하세요.",
-            font=("Malgun Gothic", 9),
-            fg="#666666",
-            pady=8,
-        ).pack()
+    .glass-btn:active,
+    .glass-btn.pressed {
+      transform: scale(0.975);
+    }
 
-    def _on_connect(self, client, userdata, flags, rc):
-        if rc == 0:
-            client.subscribe(self.topic)
-            self.root.after(
-                0, lambda: self.status_label.config(text="연결 대기 중 (암호화 채널)", fg="#15803d")
-            )
-        else:
-            self.root.after(
-                0, lambda: self.status_label.config(text=f"연결 실패 (코드: {rc})", fg="#b91c1c")
-            )
+    .btn-next {
+      flex: 1.45;
+      background: linear-gradient(
+        155deg,
+        rgba(59, 130, 246, 0.34) 0%,
+        rgba(37, 99, 235, 0.18) 55%,
+        rgba(255, 255, 255, 0.05) 100%
+      );
+      border-color: rgba(147, 197, 253, 0.32);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.34),
+        0 16px 38px rgba(0, 0, 0, 0.5),
+        0 0 32px var(--accent-blue-glow);
+    }
 
-    def _on_message(self, client, userdata, msg):
-        try:
-            payload = json.loads(msg.payload.decode("utf-8"))
-            action = payload.get("action", "")
-        except Exception:
-            action = msg.payload.decode("utf-8").strip()
+    .btn-next:active,
+    .btn-next.pressed {
+      background: linear-gradient(
+        155deg,
+        rgba(59, 130, 246, 0.52) 0%,
+        rgba(37, 99, 235, 0.32) 100%
+      );
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.45),
+        0 6px 18px rgba(0, 0, 0, 0.55),
+        0 0 40px rgba(59, 130, 246, 0.5);
+    }
 
-        if action == "NEXT":
-            pyautogui.press("right")
-        elif action == "PREV":
-            pyautogui.press("left")
-        elif action == "START":
-            pyautogui.press("f5")
-        elif action == "EXIT":
-            pyautogui.press("esc")
+    .btn-next .label {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
 
-        if action in {"NEXT", "PREV", "START", "EXIT"}:
-            self.root.after(
-                0, lambda act=action: self.status_label.config(text=f"수신 명령: {act}", fg="#0f766e")
-            )
+    .btn-next .sub {
+      font-size: 12.5px;
+      color: rgba(219, 234, 254, 0.78);
+    }
 
-    def _start_mqtt(self):
-        self.client = mqtt.Client(
-            mqtt.CallbackAPIVersion.VERSION1,
-            client_id=f"pc-{self.channel_hash[:10]}",
-            transport="websockets",
-        )
-        self.client.tls_set()
-        self.client.on_connect = self._on_connect
-        self.client.on_message = self._on_message
-        self.client.connect_async(MQTT_BROKER, MQTT_PORT, keepalive=60)
-        self.client.loop_start()
+    .btn-prev {
+      flex: 1;
+      background: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.075) 0%,
+        rgba(255, 255, 255, 0.03) 100%
+      );
+    }
 
-    def close(self):
-        try:
-            self.client.loop_stop()
-            self.client.disconnect()
-        except Exception:
-            pass
-        self.root.destroy()
+    .btn-prev:active,
+    .btn-prev.pressed {
+      background: rgba(255, 255, 255, 0.14);
+    }
 
+    .btn-prev .label {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+    }
 
-if __name__ == "__main__":
-    root = tk.Tk()
-    app = PPTRemoteApp(root)
-    root.protocol("WM_DELETE_WINDOW", app.close)
-    root.mainloop()
+    .btn-prev .sub {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .sub-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-sub {
+      min-height: 54px;
+      border-radius: 18px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      gap: 2px;
+    }
+
+    .btn-sub .key-hint {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-sub);
+    }
+
+    .btn-exit {
+      border-color: rgba(248, 113, 113, 0.22);
+    }
+
+    .btn-exit:active,
+    .btn-exit.pressed {
+      background: rgba(248, 113, 113, 0.16);
+      border-color: rgba(248, 113, 113, 0.45);
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg"></div>
+
+  <main class="app">
+    <header class="topbar">
+      <div class="room-badge">
+        <span>채널</span>
+        <span id="roomCode" class="room-code">암호화 보호 중</span>
+      </div>
+      <div id="statusPill" class="status-pill">
+        <span class="status-dot"></span>
+        <span id="statusText">연결 중...</span>
+      </div>
+    </header>
+
+    <section class="controls-main">
+      <button id="btnNext" class="glass-btn btn-next" type="button" aria-label="다음 슬라이드">
+        <span class="label">다음 슬라이드 ▶</span>
+        <span class="sub">터치하여 다음 페이지로 이동</span>
+      </button>
+
+      <button id="btnPrev" class="glass-btn btn-prev" type="button" aria-label="이전 슬라이드">
+        <span class="label">◀ 이전 슬라이드</span>
+        <span class="sub">터치하여 이전 페이지로 이동</span>
+      </button>
+    </section>
+
+    <footer class="sub-row">
+      <button id="btnStart" class="glass-btn btn-sub" type="button">
+        <span>슬라이드 쇼 시작</span>
+        <span class="key-hint">F5</span>
+      </button>
+      <button id="btnExit" class="glass-btn btn-sub btn-exit" type="button">
+        <span>종료</span>
+        <span class="key-hint">ESC</span>
+      </button>
+    </footer>
+  </main>
+
+  <script>
+    const SECRET_KEY = "sakura-ppt-secret-2026";
+
+    const params = new URLSearchParams(window.location.search);
+    const token = (params.get("token") || "").trim();
+
+    const roomCodeEl = document.getElementById("roomCode");
+    const statusPillEl = document.getElementById("statusPill");
+    const statusTextEl = document.getElementById("statusText");
+
+    let client = null;
+
+    function setStatus(text, state = "") {
+      statusTextEl.textContent = text;
+      statusPillEl.className = "status-pill" + (state ? ` ${state}` : "");
+    }
+
+    function xorCipherBytes(bytes, keyStr) {
+      const enc = new TextEncoder().encode(keyStr);
+      const out = new Uint8Array(bytes.length);
+      for (let i = 0; i < bytes.length; i++) {
+        out[i] = bytes[i] ^ enc[i % enc.length];
+      }
+      return out;
+    }
+
+    function decodeToken(tok) {
+      let b64 = tok.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      const raw = atob(b64);
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) {
+        bytes[i] = raw.charCodeAt(i);
+      }
+      const plainBytes = xorCipherBytes(bytes, SECRET_KEY);
+      return new TextDecoder().decode(plainBytes);
+    }
+
+    async function sha256Hex(str) {
+      const data = new TextEncoder().encode(str);
+      const hashBuf = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(hashBuf))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("")
+        .slice(0, 24);
+    }
+
+    (async function init() {
+      if (!token) {
+        roomCodeEl.textContent = "토큰 없음";
+        setStatus("인증 토큰 누락", "error");
+        return;
+      }
+
+      let decodedRoom = "";
+      try {
+        decodedRoom = decodeToken(token).trim();
+      } catch (e) {
+        roomCodeEl.textContent = "인증 오류";
+        setStatus("잘못된 토큰", "error");
+        return;
+      }
+
+      if (!decodedRoom) {
+        roomCodeEl.textContent = "인증 오류";
+        setStatus("잘못된 토큰", "error");
+        return;
+      }
+
+      roomCodeEl.textContent = "암호화 연결됨";
+      const channelHash = await sha256Hex(`${SECRET_KEY}:${decodedRoom}`);
+      const topic = `ppt-remote/${channelHash}/cmd`;
+
+      client = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
+        clientId: `mobile-${channelHash.slice(0, 8)}-${Math.random().toString(16).slice(2, 6)}`,
+        clean: true,
+        reconnectPeriod: 2000,
+        connectTimeout: 8000,
+      });
+
+      client.on("connect", () => {
+        setStatus("연결됨", "connected");
+      });
+
+      client.on("reconnect", () => {
+        setStatus("재연결 중...", "");
+      });
+
+      client.on("offline", () => {
+        setStatus("오프라인", "error");
+      });
+
+      client.on("error", () => {
+        setStatus("연결 오류", "error");
+      });
+
+      function sendAction(action, btnEl) {
+        if (btnEl) {
+          btnEl.classList.add("pressed");
+          setTimeout(() => btnEl.classList.remove("pressed"), 140);
+        }
+        if (navigator.vibrate) {
+          navigator.vibrate(14);
+        }
+        if (!client || !client.connected) {
+          setStatus("연결 안 됨", "error");
+          return;
+        }
+        client.publish(topic, JSON.stringify({ action }), { qos: 0 });
+      }
+
+      const btnNext = document.getElementById("btnNext");
+      const btnPrev = document.getElementById("btnPrev");
+      const btnStart = document.getElementById("btnStart");
+      const btnExit = document.getElementById("btnExit");
+
+      btnNext.addEventListener("click", () => sendAction("NEXT", btnNext));
+      btnPrev.addEventListener("click", () => sendAction("PREV", btnPrev));
+      btnStart.addEventListener("click", () => sendAction("START", btnStart));
+      btnExit.addEventListener("click", () => sendAction("EXIT", btnExit));
+    })();
+  </script>
+</body>
+</html>

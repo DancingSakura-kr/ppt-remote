@@ -32,8 +32,10 @@
       --next-sub: rgba(237, 233, 254, 0.78);
       --next-text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
       --next-pressed-bg: #000000;
+      --next-pressed-border: rgba(255, 255, 255, 0.16);
       --next-pressed-fg: #f5f5f7;
       --next-pressed-sub: rgba(245, 245, 247, 0.6);
+      --next-pressed-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 16px rgba(0, 0, 0, 0.35);
       --input-bg: rgba(255, 255, 255, 0.06);
       --input-border: rgba(255, 255, 255, 0.2);
       --violet-glow: rgba(139, 92, 246, 0.34);
@@ -67,9 +69,11 @@
       --next-sheen: rgba(255, 255, 255, 0.9);
       --next-sub: rgba(76, 29, 149, 0.78);
       --next-text-shadow: none;
-      --next-pressed-bg: #111113;
-      --next-pressed-fg: #ffffff;
-      --next-pressed-sub: rgba(255, 255, 255, 0.72);
+      --next-pressed-bg: linear-gradient(165deg, rgba(167, 139, 250, 0.48) 0%, rgba(139, 92, 246, 0.32) 60%, rgba(255, 255, 255, 0.96) 100%);
+      --next-pressed-border: rgba(124, 58, 237, 0.55);
+      --next-pressed-fg: #111113;
+      --next-pressed-sub: rgba(76, 29, 149, 0.88);
+      --next-pressed-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 6px 18px rgba(124, 58, 237, 0.16);
       --input-bg: rgba(0, 0, 0, 0.045);
       --input-border: rgba(0, 0, 0, 0.16);
       --violet-glow: rgba(139, 92, 246, 0.18);
@@ -413,11 +417,9 @@
     .btn-next.pressed {
       transform: scale(0.975);
       background: var(--next-pressed-bg);
-      border-color: rgba(255, 255, 255, 0.16);
+      border-color: var(--next-pressed-border);
       color: var(--next-pressed-fg);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.12),
-        0 6px 16px rgba(0, 0, 0, 0.35);
+      box-shadow: var(--next-pressed-shadow);
     }
 
     .btn-next .label {

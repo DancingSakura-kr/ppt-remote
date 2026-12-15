@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PPT 리모컨</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    * { box-sizing: border-box; touch-action: manipulation; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      padding: 16px;
+      gap: 14px;
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1e293b;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+    }
+    .status-ok { color: #4ade80; font-weight: bold; }
+    .status-wait { color: #facc15; font-weight: bold; }
+    .main-btns {
+      flex: 1;
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 14px;
+    }
+    button {
+      border: none;
+      border-radius: 18px;
+      font-weight: 700;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.98); opacity: 0.9; }
+    .btn-next { background: #2563eb; font-size: 32px; }
+    .btn-prev { background: #334155; font-size: 26px; }
+    .sub-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .btn-sub {
+      background: #1e293b;
+      border: 1px solid #475569;
+      padding: 16px;
+      font-size: 15px;
+      border-radius: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div>방 코드: <strong id="roomText">-</strong></div>
+    <div id="connStatus" class="status-wait">연결 중...</div>
+  </div>
+
+  <div class="main-btns">
+    <button class="btn-next" onclick="sendCmd('NEXT')">다음 슬라이드 ▶</button>
+    <button class="btn-prev" onclick="sendCmd('PREV')">◀ 이전 슬라이드</button>
+  </div>
+
+  <div class="sub-btns">
+    <button class="btn-sub" onclick="sendCmd('START')">슬라이드 쇼 시작 (F5)</button>
+    <button class="btn-sub" onclick="sendCmd('EXIT')">종료 (ESC)</button>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const roomId = (params.get("room") || "").trim().toUpperCase();
+    document.getElementById("roomText").textContent = roomId || "없음";
+
+    const statusEl = document.getElementById("connStatus");
+    let client = null;
+
+    if (!roomId) {
+      statusEl.textContent = "방 코드 누락";
+    } else {
+      client = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
+        clientId: "phone-" + Math.random().toString(16).slice(2, 10),
+        clean: true,
+        connectTimeout: 5000
+      });
+
+      client.on("connect", () => {
+        statusEl.textContent = "연결됨";
+        statusEl.className = "status-ok";
+      });
+
+      client.on("reconnect", () => {
+        statusEl.textContent = "재연결 중...";
+        statusEl.className = "status-wait";
+      });
+
+      client.on("error", () => {
+        statusEl.textContent = "연결 오류";
+        statusEl.className = "status-wait";
+      });
+    }
+
+    function sendCmd(action) {
+      if (!client || !client.connected || !roomId) return;
+      const topic = `ppt-remote/${roomId}/cmd`;
+      client.publish(topic, JSON.stringify({ action }), { qos: 0 });
+      if (navigator.vibrate) navigator.vibrate(25);
+    }
+  </script>
+</body>
+</html>

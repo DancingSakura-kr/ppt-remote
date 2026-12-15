@@ -122,6 +122,10 @@
       touch-action: manipulation;
     }
 
+    button, .glass-btn {
+      touch-action: none;
+    }
+
     html, body {
       margin: 0;
       padding: 0;
@@ -290,7 +294,7 @@
       font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
-      touch-action: manipulation;
+      touch-action: none;
       transition: transform 0.25s var(--ease-apple), background 0.25s var(--ease-apple);
     }
 
@@ -455,6 +459,7 @@
       text-align: center;
       outline: none;
       user-select: text;
+      touch-action: manipulation;
       transition: border-color 0.25s var(--ease-apple), box-shadow 0.25s var(--ease-apple);
     }
 
@@ -477,7 +482,7 @@
       font-size: 14.5px;
       font-weight: 700;
       cursor: pointer;
-      touch-action: manipulation;
+      touch-action: none;
       transition: transform 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-apple);
     }
 
@@ -561,7 +566,7 @@
         var(--card-shadow);
       color: var(--text-main);
       cursor: pointer;
-      touch-action: manipulation;
+      touch-action: none;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -573,6 +578,10 @@
         border-color 0.25s var(--ease-apple),
         box-shadow 0.35s var(--ease-apple),
         color 0.2s var(--ease-apple);
+    }
+
+    .glass-btn * {
+      pointer-events: none;
     }
 
     .glass-btn::before {
@@ -844,14 +853,14 @@
     const SECRET_KEY = "sakura-ppt-secret-2026";
     const THEME_STORAGE_KEY = "ppt-remote-theme";
 
-    // 핀치 줌 방지 및 더블탭 확대 방지
+    // 핀치 줌 및 더블탭 확대 차단
     document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
     let lastTouchEnd = 0;
     document.addEventListener(
       "touchend",
       (e) => {
         const now = Date.now();
-        if (now - lastTouchEnd <= 300) {
+        if (now - lastTouchEnd <= 350) {
           e.preventDefault();
         }
         lastTouchEnd = now;
@@ -1068,11 +1077,17 @@
 
       const startPress = (e) => {
         if (!isUnlocked) return;
+        if (e && typeof e.preventDefault === "function") {
+          e.preventDefault();
+        }
         updateSpotlight(e);
         btnEl.classList.add("pressed");
         spawnRipple(btnEl, e);
       };
-      const endPress = () => {
+      const endPress = (e) => {
+        if (e && typeof e.preventDefault === "function") {
+          e.preventDefault();
+        }
         btnEl.classList.remove("pressed");
         if (typeof btnEl.blur === "function") {
           btnEl.blur();
@@ -1081,8 +1096,8 @@
 
       btnEl.addEventListener("pointermove", updateSpotlight);
       btnEl.addEventListener("pointerdown", startPress);
-      btnEl.addEventListener("pointerup", () => {
-        endPress();
+      btnEl.addEventListener("pointerup", (e) => {
+        endPress(e);
         sendAction(action);
       });
       btnEl.addEventListener("pointercancel", endPress);

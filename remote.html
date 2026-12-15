@@ -9,6 +9,8 @@
     :root {
       --bg-base: #000000;
       --ambient-grad: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255, 255, 255, 0.045), transparent 65%), #000000;
+      --ambient-connected: radial-gradient(ellipse 85% 50% at 50% -5%, rgba(139, 92, 246, 0.22), transparent 65%),
+                           radial-gradient(ellipse 60% 35% at 85% 10%, rgba(52, 211, 153, 0.12), transparent 60%);
       --topbar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.045) 100%);
       --glass-surface: rgba(255, 255, 255, 0.045);
       --glass-surface-hover: rgba(255, 255, 255, 0.08);
@@ -40,13 +42,17 @@
       --input-border: rgba(255, 255, 255, 0.2);
       --violet-glow: rgba(139, 92, 246, 0.34);
       --ok-color: #34d399;
+      --ok-glow: rgba(52, 211, 153, 0.35);
       --warn-color: #fbbf24;
       --err-color: #f87171;
+      --sweep-grad: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.22) 50%, transparent 80%);
     }
 
     body.theme-white {
       --bg-base: #f4f4f6;
       --ambient-grad: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(139, 92, 246, 0.08), transparent 65%), #f4f4f6;
+      --ambient-connected: radial-gradient(ellipse 85% 50% at 50% -5%, rgba(139, 92, 246, 0.16), transparent 65%),
+                           radial-gradient(ellipse 60% 35% at 85% 10%, rgba(21, 128, 61, 0.09), transparent 60%);
       --topbar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.76) 100%);
       --glass-surface: rgba(255, 255, 255, 0.82);
       --glass-surface-hover: rgba(255, 255, 255, 0.96);
@@ -78,8 +84,10 @@
       --input-border: rgba(0, 0, 0, 0.16);
       --violet-glow: rgba(139, 92, 246, 0.18);
       --ok-color: #15803d;
+      --ok-glow: rgba(21, 128, 61, 0.24);
       --warn-color: #b45309;
       --err-color: #dc2626;
+      --sweep-grad: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.75) 50%, transparent 80%);
     }
 
     *, *::before, *::after {
@@ -97,7 +105,7 @@
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
-      transition: background-color 0.2s ease, color 0.2s ease;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
 
     .ambient-bg {
@@ -106,6 +114,22 @@
       z-index: 0;
       pointer-events: none;
       background: var(--ambient-grad);
+    }
+
+    .ambient-aurora {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: var(--ambient-connected);
+      opacity: 0;
+      transform: scale(0.95);
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.is-connected .ambient-aurora {
+      opacity: 1;
+      transform: scale(1);
     }
 
     .app {
@@ -139,6 +163,11 @@
         inset 0 -1px 0 var(--glass-bottom-shadow),
         var(--card-shadow);
       font-size: 13px;
+      transition: border-color 0.45s ease, box-shadow 0.45s ease;
+    }
+
+    body.is-connected .topbar {
+      border-color: rgba(52, 211, 153, 0.26);
     }
 
     .topbar::before {
@@ -150,6 +179,23 @@
       height: 1px;
       background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
       pointer-events: none;
+    }
+
+    .topbar-sweep {
+      position: absolute;
+      inset: 0;
+      background: var(--sweep-grad);
+      transform: translateX(-120%);
+      pointer-events: none;
+    }
+
+    body.is-connected .topbar-sweep {
+      animation: lightSweep 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes lightSweep {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(120%); }
     }
 
     .room-badge {
@@ -171,12 +217,19 @@
       font-size: 11.5px;
       color: var(--badge-text);
       white-space: nowrap;
-      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+      transition: border-color 0.35s ease, box-shadow 0.35s ease, color 0.35s ease;
     }
 
     .room-code.linked {
-      border-color: rgba(52, 211, 153, 0.45);
-      box-shadow: inset 0 1px 0 var(--glass-top-sheen), 0 0 14px rgba(52, 211, 153, 0.18);
+      border-color: rgba(52, 211, 153, 0.48);
+      box-shadow: inset 0 1px 0 var(--glass-top-sheen), 0 0 16px var(--ok-glow);
+      animation: badgeSettle 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes badgeSettle {
+      0% { transform: scale(0.92); opacity: 0.7; }
+      55% { transform: scale(1.04); }
+      100% { transform: scale(1); opacity: 1; }
     }
 
     .topbar-right {
@@ -217,6 +270,7 @@
     }
 
     .status-dot {
+      position: relative;
       width: 8px;
       height: 8px;
       border-radius: 50%;
@@ -224,9 +278,29 @@
       box-shadow: 0 0 8px currentColor;
     }
 
+    .status-pill.connected .status-dot::after {
+      content: "";
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      border: 1.5px solid currentColor;
+      animation: radarRipple 1.6s cubic-bezier(0.22, 1, 0.36, 1) 2;
+    }
+
+    @keyframes radarRipple {
+      0% {
+        transform: scale(0.8);
+        opacity: 0.9;
+      }
+      100% {
+        transform: scale(2.4);
+        opacity: 0;
+      }
+    }
+
     .status-pill.connected {
       color: var(--ok-color);
-      animation: statusPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: statusPop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .status-pill.error {
@@ -234,15 +308,9 @@
     }
 
     @keyframes statusPop {
-      0% {
-        transform: scale(0.88);
-      }
-      60% {
-        transform: scale(1.08);
-      }
-      100% {
-        transform: scale(1);
-      }
+      0% { transform: scale(0.86); }
+      60% { transform: scale(1.1); }
+      100% { transform: scale(1); }
     }
 
     .lock-screen {
@@ -251,6 +319,13 @@
       align-items: center;
       justify-content: center;
       padding: 8px 0;
+      transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .lock-screen.leaving {
+      opacity: 0;
+      transform: scale(0.94) translateY(-10px);
+      pointer-events: none;
     }
 
     .lock-card {
@@ -271,6 +346,17 @@
       align-items: center;
       gap: 14px;
       text-align: center;
+    }
+
+    .lock-card.shake {
+      animation: cardShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    @keyframes cardShake {
+      10%, 90% { transform: translateX(-3px); }
+      20%, 80% { transform: translateX(5px); }
+      30%, 50%, 70% { transform: translateX(-6px); }
+      40%, 60% { transform: translateX(6px); }
     }
 
     .lock-card::before {
@@ -353,13 +439,24 @@
 
     .remote-view.unlocked {
       display: flex;
-      animation: remoteEnter 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    @keyframes remoteEnter {
+    .remote-view.unlocked .btn-next {
+      animation: staggerRise 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+    }
+
+    .remote-view.unlocked .btn-prev {
+      animation: staggerRise 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.11s both;
+    }
+
+    .remote-view.unlocked .sub-row {
+      animation: staggerRise 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+    }
+
+    @keyframes staggerRise {
       0% {
         opacity: 0;
-        transform: translateY(14px) scale(0.985);
+        transform: translateY(22px) scale(0.96);
       }
       100% {
         opacity: 1;
@@ -420,6 +517,18 @@
         transparent 62%
       );
       pointer-events: none;
+    }
+
+    .btn-sheen {
+      position: absolute;
+      inset: 0;
+      background: var(--sweep-grad);
+      transform: translateX(-130%);
+      pointer-events: none;
+    }
+
+    body.is-connected .btn-next .btn-sheen {
+      animation: lightSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
     }
 
     .glass-btn:hover {
@@ -520,8 +629,13 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .remote-view.unlocked,
-      .status-pill.connected {
+      .remote-view.unlocked .btn-next,
+      .remote-view.unlocked .btn-prev,
+      .remote-view.unlocked .sub-row,
+      .status-pill.connected,
+      .status-pill.connected .status-dot::after,
+      body.is-connected .topbar-sweep,
+      body.is-connected .btn-next .btn-sheen {
         animation: none;
       }
     }
@@ -529,9 +643,11 @@
 </head>
 <body>
   <div class="ambient-bg"></div>
+  <div class="ambient-aurora"></div>
 
   <main class="app">
     <header class="topbar">
+      <div class="topbar-sweep"></div>
       <div class="room-badge">
         <span id="roomCode" class="room-code">암호화 보호 중</span>
       </div>
@@ -545,7 +661,7 @@
     </header>
 
     <section id="lockScreen" class="lock-screen">
-      <div class="lock-card">
+      <div id="lockCard" class="lock-card">
         <h1 class="lock-title">리모컨 잠금</h1>
         <p class="lock-sub">PC 화면에 표시된 4자리 번호를 입력하세요</p>
         <input
@@ -565,6 +681,7 @@
     <div id="remoteView" class="remote-view">
       <section class="controls-main">
         <button id="btnNext" class="glass-btn btn-next" type="button" aria-label="다음 슬라이드">
+          <div class="btn-sheen"></div>
           <span class="label">다음 슬라이드 ▶</span>
           <span class="sub">터치하여 다음 페이지로 이동</span>
         </button>
@@ -599,6 +716,7 @@
     const statusPillEl = document.getElementById("statusPill");
     const statusTextEl = document.getElementById("statusText");
     const lockScreenEl = document.getElementById("lockScreen");
+    const lockCardEl = document.getElementById("lockCard");
     const remoteViewEl = document.getElementById("remoteView");
     const pinInputEl = document.getElementById("pinInput");
     const pinSubmitEl = document.getElementById("pinSubmit");
@@ -642,6 +760,7 @@
       }
       statusTextEl.textContent = text;
       statusPillEl.className = "status-pill" + (state ? ` ${state}` : "");
+      document.body.classList.toggle("is-connected", state === "connected");
     }
 
     function xorCipherBytes(bytes, keyStr) {
@@ -718,7 +837,12 @@
       });
 
       client.on("connect", () => {
-        if (isUnlocked) setStatus("연결중", "connected");
+        if (isUnlocked) {
+          setStatus("연결중", "connected");
+          if (navigator.vibrate) {
+            navigator.vibrate([12, 35, 18]);
+          }
+        }
       });
 
       client.on("reconnect", () => {
@@ -743,11 +867,17 @@
       if (entered === expectedPin) {
         isUnlocked = true;
         pinErrorEl.textContent = "";
-        lockScreenEl.style.display = "none";
-        remoteViewEl.classList.add("unlocked");
-        connectRemoteMqtt();
+        lockScreenEl.classList.add("leaving");
+        setTimeout(() => {
+          lockScreenEl.style.display = "none";
+          remoteViewEl.classList.add("unlocked");
+          connectRemoteMqtt();
+        }, 210);
       } else {
         pinErrorEl.textContent = "4자리 비밀번호가 일치하지 않습니다.";
+        lockCardEl.classList.remove("shake");
+        void lockCardEl.offsetWidth;
+        lockCardEl.classList.add("shake");
         pinInputEl.value = "";
         pinInputEl.focus();
       }

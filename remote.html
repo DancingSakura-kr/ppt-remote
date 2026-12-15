@@ -665,7 +665,7 @@
       roomCodeEl.textContent = "암호화 연결됨";
       const channelHash = await sha256Hex(`${SECRET_KEY}:${decodedRoom}:${expectedPin}`);
       targetTopic = `ppt-remote/${channelHash}/cmd`;
-      setStatus("", "");
+      setStatus("연결 중...", "");
 
       client = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
         clientId: `mobile-${channelHash.slice(0, 8)}-${Math.random().toString(16).slice(2, 6)}`,
@@ -675,7 +675,7 @@
       });
 
       client.on("connect", () => {
-        if (isUnlocked) setStatus("", "");
+        if (isUnlocked) setStatus("연결중", "connected");
       });
 
       client.on("reconnect", () => {

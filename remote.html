@@ -155,6 +155,7 @@
     .room-badge {
       display: inline-flex;
       align-items: center;
+      gap: 6px;
       font-weight: 600;
       letter-spacing: 0.2px;
       color: var(--text-main);
@@ -170,6 +171,37 @@
       font-size: 11.5px;
       color: var(--badge-text);
       white-space: nowrap;
+    }
+
+    .slide-counter {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      border-radius: 20px;
+      background: var(--topbar-bg);
+      backdrop-filter: blur(26px) saturate(160%);
+      -webkit-backdrop-filter: blur(26px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        inset 0 1px 0 var(--glass-top-sheen),
+        inset 0 -1px 0 var(--glass-bottom-shadow),
+        var(--card-shadow);
+    }
+
+    .slide-counter-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    .slide-counter-value {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: var(--text-main);
     }
 
     .topbar-right {
@@ -523,6 +555,11 @@
     </section>
 
     <div id="remoteView" class="remote-view">
+      <div class="slide-counter" aria-live="polite">
+        <span class="slide-counter-label">현재 슬라이드</span>
+        <span id="slideInfoText" class="slide-counter-value">슬라이드 대기</span>
+      </div>
+
       <section class="controls-main">
         <button id="btnNext" class="glass-btn btn-next" type="button" aria-label="다음 슬라이드">
           <span class="label">다음 슬라이드 ▶</span>
@@ -560,6 +597,7 @@
     const statusTextEl = document.getElementById("statusText");
     const lockScreenEl = document.getElementById("lockScreen");
     const remoteViewEl = document.getElementById("remoteView");
+    const slideInfoTextEl = document.getElementById("slideInfoText");
     const pinInputEl = document.getElementById("pinInput");
     const pinSubmitEl = document.getElementById("pinSubmit");
     const pinErrorEl = document.getElementById("pinError");
@@ -589,10 +627,25 @@
 
     let client = null;
     let targetTopic = "";
+    let statusTopic = "";
     let expectedPin = "";
     let decodedRoom = "";
     let isUnlocked = false;
     let mqttStarted = false;
+
+    function updateSlideInfoDisplay(data) {
+      if (!data || !data.active) {
+        slideInfoTextEl.textContent = "슬라이드 대기";
+        return;
+      }
+      const current = Number(data.current) || 0;
+      const total = Number(data.total) || 0;
+      if (current > 0 && total > 0) {
+        slideInfoTextEl.textContent = `${current} / ${total} 슬라이드`;
+      } else {
+        slideInfoTextEl.textContent = "슬라이드 대기";
+      }
+    }
 
     function setStatus(text, state = "") {
       if (!text) {
@@ -667,6 +720,7 @@
       roomCodeEl.textContent = "암호화 연결됨";
       const channelHash = await sha256Hex(`${SECRET_KEY}:${decodedRoom}:${expectedPin}`);
       targetTopic = `ppt-remote/${channelHash}/cmd`;
+      statusTopic = `ppt-remote/${channelHash}/status`;
       setStatus("연결 중...", "");
 
       client = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
@@ -677,7 +731,18 @@
       });
 
       client.on("connect", () => {
+        if (statusTopic) {
+          client.subscribe(statusTopic);
+        }
         if (isUnlocked) setStatus("연결중", "connected");
+      });
+
+      client.on("message", (topic, message) => {
+        if (topic !== statusTopic) return;
+        try {
+          const data = JSON.parse(message.toString());
+          updateSlideInfoDisplay(data);
+        } catch (e) {}
       });
 
       client.on("reconnect", () => {

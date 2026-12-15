@@ -1,846 +1,351 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PPT 리모컨</title>
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-  <style>
-    :root {
-      --bg-base: #000000;
-      --ambient-grad: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255, 255, 255, 0.045), transparent 65%), #000000;
-      --topbar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.045) 100%);
-      --glass-surface: rgba(255, 255, 255, 0.045);
-      --glass-surface-hover: rgba(255, 255, 255, 0.08);
-      --glass-border: rgba(255, 255, 255, 0.14);
-      --glass-border-bright: rgba(255, 255, 255, 0.28);
-      --glass-top-sheen: rgba(255, 255, 255, 0.36);
-      --glass-bottom-shadow: rgba(0, 0, 0, 0.85);
-      --card-shadow: 0 18px 38px rgba(0, 0, 0, 0.8);
-      --text-main: #f5f5f7;
-      --text-sub: rgba(245, 245, 247, 0.58);
-      --badge-bg: rgba(255, 255, 255, 0.07);
-      --badge-border: rgba(255, 255, 255, 0.16);
-      --badge-text: #e5e7eb;
-      --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.045) 50%, rgba(0, 0, 0, 0.82) 100%);
-      --btn-default-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.045) 48%, rgba(0, 0, 0, 0.78) 100%);
-      --btn-prev-bg: linear-gradient(170deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.025) 55%, rgba(0, 0, 0, 0.85) 100%);
-      --btn-pressed-bg: rgba(255, 255, 255, 0.14);
-      --next-bg: linear-gradient(165deg, rgba(167, 139, 250, 0.30) 0%, rgba(124, 58, 237, 0.22) 52%, rgba(12, 8, 24, 0.82) 100%);
-      --next-border: rgba(196, 181, 253, 0.38);
-      --next-sheen: rgba(237, 233, 254, 0.48);
-      --next-sub: rgba(237, 233, 254, 0.78);
-      --next-text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
-      --next-pressed-bg: #000000;
-      --next-pressed-border: rgba(255, 255, 255, 0.16);
-      --next-pressed-fg: #f5f5f7;
-      --next-pressed-sub: rgba(245, 245, 247, 0.6);
-      --next-pressed-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 16px rgba(0, 0, 0, 0.35);
-      --input-bg: rgba(255, 255, 255, 0.06);
-      --input-border: rgba(255, 255, 255, 0.2);
-      --violet-glow: rgba(139, 92, 246, 0.34);
-      --ok-color: #34d399;
-      --warn-color: #fbbf24;
-      --err-color: #f87171;
-    }
-
-    body.theme-white {
-      --bg-base: #f4f4f6;
-      --ambient-grad: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(139, 92, 246, 0.08), transparent 65%), #f4f4f6;
-      --topbar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.76) 100%);
-      --glass-surface: rgba(255, 255, 255, 0.82);
-      --glass-surface-hover: rgba(255, 255, 255, 0.96);
-      --glass-border: rgba(0, 0, 0, 0.09);
-      --glass-border-bright: rgba(0, 0, 0, 0.18);
-      --glass-top-sheen: rgba(255, 255, 255, 0.95);
-      --glass-bottom-shadow: rgba(0, 0, 0, 0.06);
-      --card-shadow: 0 12px 28px rgba(0, 0, 0, 0.07);
-      --text-main: #111113;
-      --text-sub: rgba(17, 17, 19, 0.56);
-      --badge-bg: rgba(0, 0, 0, 0.05);
-      --badge-border: rgba(0, 0, 0, 0.1);
-      --badge-text: #27272a;
-      --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.86) 100%);
-      --btn-default-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 248, 250, 0.88) 100%);
-      --btn-prev-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 246, 248, 0.9) 100%);
-      --btn-pressed-bg: rgba(0, 0, 0, 0.07);
-      --next-bg: linear-gradient(165deg, rgba(167, 139, 250, 0.34) 0%, rgba(139, 92, 246, 0.22) 60%, rgba(255, 255, 255, 0.92) 100%);
-      --next-border: rgba(124, 58, 237, 0.34);
-      --next-sheen: rgba(255, 255, 255, 0.9);
-      --next-sub: rgba(76, 29, 149, 0.78);
-      --next-text-shadow: none;
-      --next-pressed-bg: linear-gradient(165deg, rgba(167, 139, 250, 0.48) 0%, rgba(139, 92, 246, 0.32) 60%, rgba(255, 255, 255, 0.96) 100%);
-      --next-pressed-border: rgba(124, 58, 237, 0.55);
-      --next-pressed-fg: #111113;
-      --next-pressed-sub: rgba(76, 29, 149, 0.88);
-      --next-pressed-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 6px 18px rgba(124, 58, 237, 0.16);
-      --input-bg: rgba(0, 0, 0, 0.045);
-      --input-border: rgba(0, 0, 0, 0.16);
-      --violet-glow: rgba(139, 92, 246, 0.18);
-      --ok-color: #15803d;
-      --warn-color: #b45309;
-      --err-color: #dc2626;
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background-color: var(--bg-base);
-      color: var(--text-main);
-      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
-      overflow: hidden;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    .ambient-bg {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      background: var(--ambient-grad);
-    }
-
-    .app {
-      position: relative;
-      z-index: 1;
-      width: 100%;
-      height: 100%;
-      max-width: 540px;
-      margin: 0 auto;
-      padding: 14px 16px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .topbar {
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 10px 13px;
-      border-radius: 20px;
-      background: var(--topbar-bg);
-      backdrop-filter: blur(26px) saturate(160%);
-      -webkit-backdrop-filter: blur(26px) saturate(160%);
-      border: 1px solid var(--glass-border);
-      box-shadow:
-        inset 0 1px 0 var(--glass-top-sheen),
-        inset 0 -1px 0 var(--glass-bottom-shadow),
-        var(--card-shadow);
-      font-size: 13px;
-    }
-
-    .topbar::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 8%;
-      right: 8%;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
-      pointer-events: none;
-    }
-
-    .room-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-weight: 600;
-      letter-spacing: 0.2px;
-      color: var(--text-main);
-      min-width: 0;
-    }
-
-    .room-code {
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: var(--badge-bg);
-      border: 1px solid var(--badge-border);
-      box-shadow: inset 0 1px 0 var(--glass-top-sheen);
-      font-size: 11.5px;
-      color: var(--badge-text);
-      white-space: nowrap;
-    }
-
-    .slide-counter {
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 11px 16px;
-      border-radius: 20px;
-      background: var(--topbar-bg);
-      backdrop-filter: blur(26px) saturate(160%);
-      -webkit-backdrop-filter: blur(26px) saturate(160%);
-      border: 1px solid var(--glass-border);
-      box-shadow:
-        inset 0 1px 0 var(--glass-top-sheen),
-        inset 0 -1px 0 var(--glass-bottom-shadow),
-        var(--card-shadow);
-    }
-
-    .slide-counter-label {
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-sub);
-    }
-
-    .slide-counter-value {
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-      color: var(--text-main);
-    }
-
-    .topbar-right {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .theme-btn {
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--badge-border);
-      background: var(--badge-bg);
-      color: var(--text-main);
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .theme-btn:active {
-      transform: scale(0.95);
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-weight: 600;
-      font-size: 12px;
-      color: var(--warn-color);
-      white-space: nowrap;
-    }
-
-    .status-pill.hidden {
-      display: none;
-    }
-
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: currentColor;
-      box-shadow: 0 0 8px currentColor;
-    }
-
-    .status-pill.connected {
-      color: var(--ok-color);
-    }
-
-    .status-pill.error {
-      color: var(--err-color);
-    }
-
-    .lock-screen {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 8px 0;
-    }
-
-    .lock-card {
-      position: relative;
-      overflow: hidden;
-      width: 100%;
-      padding: 32px 22px;
-      border-radius: 28px;
-      background: var(--card-bg);
-      backdrop-filter: blur(28px) saturate(160%);
-      -webkit-backdrop-filter: blur(28px) saturate(160%);
-      border: 1px solid var(--glass-border);
-      box-shadow:
-        inset 0 1px 0 var(--glass-top-sheen),
-        var(--card-shadow);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-      text-align: center;
-    }
-
-    .lock-card::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 8%;
-      right: 8%;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
-      pointer-events: none;
-    }
-
-    .lock-title {
-      font-size: 21px;
-      font-weight: 700;
-      letter-spacing: -0.2px;
-      margin: 0;
-    }
-
-    .lock-sub {
-      font-size: 13px;
-      color: var(--text-sub);
-      margin: 0 0 6px;
-    }
-
-    .pin-input {
-      width: 180px;
-      padding: 13px 16px;
-      border-radius: 16px;
-      border: 1px solid var(--input-border);
-      background: var(--input-bg);
-      color: var(--text-main);
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: 8px;
-      text-align: center;
-      outline: none;
-      user-select: text;
-    }
-
-    .pin-input:focus {
-      border-color: rgba(139, 92, 246, 0.65);
-      box-shadow: 0 0 22px rgba(139, 92, 246, 0.22);
-    }
-
-    .pin-btn {
-      width: 180px;
-      padding: 12px 18px;
-      border-radius: 16px;
-      border: 1px solid var(--next-border);
-      background: linear-gradient(
-        165deg,
-        rgba(167, 139, 250, 0.34) 0%,
-        rgba(124, 58, 237, 0.24) 100%
-      );
-      color: var(--text-main);
-      font-size: 14.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .pin-btn:active {
-      transform: scale(0.97);
-    }
-
-    .pin-error {
-      min-height: 18px;
-      font-size: 12.5px;
-      color: var(--err-color);
-    }
-
-    .remote-view {
-      flex: 1;
-      display: none;
-      flex-direction: column;
-      gap: 12px;
-      min-height: 0;
-    }
-
-    .remote-view.unlocked {
-      display: flex;
-    }
-
-    .controls-main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      min-height: 0;
-    }
-
-    .glass-btn {
-      position: relative;
-      overflow: hidden;
-      width: 100%;
-      border: 1px solid var(--glass-border);
-      border-radius: 28px;
-      background: var(--btn-default-bg);
-      backdrop-filter: blur(28px) saturate(160%);
-      -webkit-backdrop-filter: blur(28px) saturate(160%);
-      box-shadow:
-        inset 0 1px 0 var(--glass-top-sheen),
-        inset 0 -1px 0 var(--glass-bottom-shadow),
-        var(--card-shadow);
-      color: var(--text-main);
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, color 0.12s ease;
-    }
-
-    .glass-btn::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 6%;
-      right: 6%;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.52), transparent);
-      pointer-events: none;
-    }
-
-    .glass-btn::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(
-        125deg,
-        rgba(255, 255, 255, 0.085) 0%,
-        rgba(255, 255, 255, 0.02) 38%,
-        transparent 62%
-      );
-      pointer-events: none;
-    }
-
-    .glass-btn:hover {
-      border-color: var(--glass-border-bright);
-    }
-
-    .glass-btn:active,
-    .glass-btn.pressed {
-      transform: scale(0.975);
-      background: var(--btn-pressed-bg);
-    }
-
-    .btn-next,
-    .btn-next:hover,
-    .btn-next:focus {
-      flex: 1.45;
-      background: var(--next-bg);
-      border-color: var(--next-border);
-      color: var(--text-main);
-      box-shadow:
-        inset 0 1px 0 var(--next-sheen),
-        inset 0 -1px 0 var(--glass-bottom-shadow),
-        var(--card-shadow),
-        0 0 36px var(--violet-glow);
-    }
-
-    .btn-next:active,
-    .btn-next.pressed {
-      transform: scale(0.975);
-      background: var(--next-pressed-bg);
-      border-color: var(--next-pressed-border);
-      color: var(--next-pressed-fg);
-      box-shadow: var(--next-pressed-shadow);
-    }
-
-    .btn-next .label {
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: -0.3px;
-      text-shadow: var(--next-text-shadow);
-    }
-
-    .btn-next .sub {
-      font-size: 12.5px;
-      color: var(--next-sub);
-    }
-
-    .btn-next:active .sub,
-    .btn-next.pressed .sub {
-      color: var(--next-pressed-sub);
-    }
-
-    .btn-prev {
-      flex: 1;
-      background: var(--btn-prev-bg);
-    }
-
-    .btn-prev .label {
-      font-size: 19px;
-      font-weight: 600;
-      letter-spacing: -0.2px;
-    }
-
-    .btn-prev .sub {
-      font-size: 12px;
-      color: var(--text-sub);
-    }
-
-    .sub-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .btn-sub {
-      min-height: 54px;
-      border-radius: 20px;
-      padding: 10px 12px;
-      font-size: 13.5px;
-      font-weight: 600;
-      gap: 2px;
-    }
-
-    .btn-sub .key-hint {
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--text-sub);
-    }
-
-    .btn-exit {
-      border-color: rgba(248, 113, 113, 0.32);
-    }
-
-    .btn-exit:active,
-    .btn-exit.pressed {
-      background: rgba(248, 113, 113, 0.18);
-      border-color: rgba(248, 113, 113, 0.55);
-    }
-  </style>
-</head>
-<body>
-  <div class="ambient-bg"></div>
-
-  <main class="app">
-    <header class="topbar">
-      <div class="room-badge">
-        <span id="roomCode" class="room-code">암호화 보호 중</span>
-      </div>
-      <div class="topbar-right">
-        <button id="themeToggle" class="theme-btn" type="button">테마:블랙</button>
-        <div id="statusPill" class="status-pill">
-          <span class="status-dot"></span>
-          <span id="statusText">잠금 중</span>
-        </div>
-      </div>
-    </header>
-
-    <section id="lockScreen" class="lock-screen">
-      <div class="lock-card">
-        <h1 class="lock-title">리모컨 잠금</h1>
-        <p class="lock-sub">PC 화면에 표시된 4자리 번호를 입력하세요</p>
-        <input
-          id="pinInput"
-          class="pin-input"
-          type="password"
-          inputmode="numeric"
-          maxlength="4"
-          placeholder="••••"
-          autocomplete="off"
-        />
-        <button id="pinSubmit" class="pin-btn" type="button">잠금 해제</button>
-        <div id="pinError" class="pin-error"></div>
-      </div>
-    </section>
-
-    <div id="remoteView" class="remote-view">
-      <div class="slide-counter" aria-live="polite">
-        <span class="slide-counter-label">현재 슬라이드</span>
-        <span id="slideInfoText" class="slide-counter-value">슬라이드 대기</span>
-      </div>
-
-      <section class="controls-main">
-        <button id="btnNext" class="glass-btn btn-next" type="button" aria-label="다음 슬라이드">
-          <span class="label">다음 슬라이드 ▶</span>
-          <span class="sub">터치하여 다음 페이지로 이동</span>
-        </button>
-
-        <button id="btnPrev" class="glass-btn btn-prev" type="button" aria-label="이전 슬라이드">
-          <span class="label">◀ 이전 슬라이드</span>
-          <span class="sub">터치하여 이전 페이지로 이동</span>
-        </button>
-      </section>
-
-      <footer class="sub-row">
-        <button id="btnStart" class="glass-btn btn-sub" type="button">
-          <span>슬라이드 쇼 시작</span>
-          <span class="key-hint">F5</span>
-        </button>
-        <button id="btnExit" class="glass-btn btn-sub btn-exit" type="button">
-          <span>종료</span>
-          <span class="key-hint">ESC</span>
-        </button>
-      </footer>
-    </div>
-  </main>
-
-  <script>
-    const SECRET_KEY = "sakura-ppt-secret-2026";
-    const THEME_STORAGE_KEY = "ppt-remote-theme";
-
-    const params = new URLSearchParams(window.location.search);
-    const token = (params.get("token") || "").trim();
-
-    const roomCodeEl = document.getElementById("roomCode");
-    const statusPillEl = document.getElementById("statusPill");
-    const statusTextEl = document.getElementById("statusText");
-    const lockScreenEl = document.getElementById("lockScreen");
-    const remoteViewEl = document.getElementById("remoteView");
-    const slideInfoTextEl = document.getElementById("slideInfoText");
-    const pinInputEl = document.getElementById("pinInput");
-    const pinSubmitEl = document.getElementById("pinSubmit");
-    const pinErrorEl = document.getElementById("pinError");
-    const themeToggleEl = document.getElementById("themeToggle");
-
-    function applyTheme(theme) {
-      const isWhite = theme === "white";
-      document.body.classList.toggle("theme-white", isWhite);
-      themeToggleEl.textContent = isWhite ? "테마:화이트" : "테마:블랙";
-      try {
-        localStorage.setItem(THEME_STORAGE_KEY, isWhite ? "white" : "black");
-      } catch (e) {}
-    }
-
-    (function initTheme() {
-      let saved = "black";
-      try {
-        saved = localStorage.getItem(THEME_STORAGE_KEY) || "black";
-      } catch (e) {}
-      applyTheme(saved);
-    })();
-
-    themeToggleEl.addEventListener("click", () => {
-      const isCurrentlyWhite = document.body.classList.contains("theme-white");
-      applyTheme(isCurrentlyWhite ? "black" : "white");
-    });
-
-    let client = null;
-    let targetTopic = "";
-    let statusTopic = "";
-    let expectedPin = "";
-    let decodedRoom = "";
-    let isUnlocked = false;
-    let mqttStarted = false;
-
-    function updateSlideInfoDisplay(data) {
-      if (!data) {
-        slideInfoTextEl.textContent = "슬라이드 대기";
-        return;
-      }
-      if (data.active === false) {
-        slideInfoTextEl.textContent = "슬라이드 대기";
-        return;
-      }
-      const current = parseInt(data.current, 10);
-      const total = parseInt(data.total, 10);
-      if (!Number.isNaN(current) && !Number.isNaN(total) && current > 0 && total > 0) {
-        slideInfoTextEl.textContent = `${current} / ${total} 슬라이드`;
-      } else {
-        slideInfoTextEl.textContent = "슬라이드 대기";
-      }
-    }
-
-    function setStatus(text, state = "") {
-      if (!text) {
-        statusTextEl.textContent = "";
-        statusPillEl.className = "status-pill hidden";
-        return;
-      }
-      statusTextEl.textContent = text;
-      statusPillEl.className = "status-pill" + (state ? ` ${state}` : "");
-    }
-
-    function xorCipherBytes(bytes, keyStr) {
-      const enc = new TextEncoder().encode(keyStr);
-      const out = new Uint8Array(bytes.length);
-      for (let i = 0; i < bytes.length; i++) {
-        out[i] = bytes[i] ^ enc[i % enc.length];
-      }
-      return out;
-    }
-
-    function decodeToken(tok) {
-      let b64 = tok.replace(/-/g, "+").replace(/_/g, "/");
-      while (b64.length % 4) b64 += "=";
-      const raw = atob(b64);
-      const bytes = new Uint8Array(raw.length);
-      for (let i = 0; i < raw.length; i++) {
-        bytes[i] = raw.charCodeAt(i);
-      }
-      const plainBytes = xorCipherBytes(bytes, SECRET_KEY);
-      return new TextDecoder().decode(plainBytes);
-    }
-
-    async function sha256Hex(str) {
-      const data = new TextEncoder().encode(str);
-      const hashBuf = await crypto.subtle.digest("SHA-256", data);
-      return Array.from(new Uint8Array(hashBuf))
-        .map((b) => b.toString(16).padStart(2, "0"))
-        .join("")
-        .slice(0, 24);
-    }
-
-    function parseTokenPayload() {
-      if (!token) {
-        roomCodeEl.textContent = "토큰 없음";
-        setStatus("인증 토큰 누락", "error");
-        return false;
-      }
-
-      try {
-        const raw = decodeToken(token).trim();
-        const parts = raw.split(":");
-        if (parts.length !== 2) throw new Error("invalid format");
-        decodedRoom = parts[0].trim();
-        expectedPin = parts[1].trim();
-        if (!decodedRoom || !/^\d{4}$/.test(expectedPin)) {
-          throw new Error("invalid values");
+import base64
+import hashlib
+import json
+import os
+import random
+import threading
+import time
+import tkinter as tk
+import uuid
+import paho.mqtt.client as mqtt
+import pyautogui
+import qrcode
+from PIL import Image, ImageOps, ImageTk
+
+try:
+    import pythoncom
+    import win32com.client
+
+    HAS_WIN32COM = True
+except ImportError:
+    HAS_WIN32COM = False
+
+MQTT_BROKER = "broker.emqx.io"
+MQTT_PORT = 8084
+REMOTE_BASE_URL = "https://dancingsakura-kr.github.io/ppt-remote/remote.html"
+SECRET_KEY = "sakura-ppt-secret-2026"
+
+CONFIG_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "PPT_Remote")
+CONFIG_PATH = os.path.join(CONFIG_DIR, "ppt_remote_config.json")
+
+pyautogui.FAILSAFE = False
+
+THEMES = {
+    "white": {
+        "name": "화이트",
+        "bg": "#ffffff",
+        "surface": "#f5f5f5",
+        "fg": "#111111",
+        "sub": "#666666",
+        "muted": "#888888",
+        "toggle_bg": "#ebebeb",
+        "toggle_fg": "#111111",
+        "ok": "#15803d",
+        "err": "#dc2626",
+        "invert_qr": False,
+    },
+    "black": {
+        "name": "블랙",
+        "bg": "#000000",
+        "surface": "#121214",
+        "fg": "#f5f5f7",
+        "sub": "#a1a1aa",
+        "muted": "#71717a",
+        "toggle_bg": "#1e1e22",
+        "toggle_fg": "#f5f5f7",
+        "ok": "#34d399",
+        "err": "#f87171",
+        "invert_qr": True,
+    },
+}
+
+
+def load_saved_theme() -> str:
+    try:
+        with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        saved = data.get("theme", "white")
+        if saved in THEMES:
+            return saved
+    except Exception:
+        pass
+    return "white"
+
+
+def save_theme_setting(theme_key: str):
+    try:
+        os.makedirs(CONFIG_DIR, exist_ok=True)
+        with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+            json.dump({"theme": theme_key}, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+
+def encrypt_token_payload(raw_room: str, pin_code: str, secret: str) -> str:
+    payload = f"{raw_room}:{pin_code}".encode("utf-8")
+    key_bytes = secret.encode("utf-8")
+    cipher_bytes = bytes(b ^ key_bytes[i % len(key_bytes)] for i, b in enumerate(payload))
+    return base64.urlsafe_b64encode(cipher_bytes).decode("ascii").rstrip("=")
+
+
+def make_channel_hash(raw_room: str, pin_code: str, secret: str) -> str:
+    digest = hashlib.sha256(f"{secret}:{raw_room}:{pin_code}".encode("utf-8")).hexdigest()
+    return digest[:24]
+
+
+def get_powerpoint_slide_info() -> dict | None:
+    if not HAS_WIN32COM:
+        return None
+    try:
+        pythoncom.CoInitialize()
+        app = win32com.client.GetActiveObject("PowerPoint.Application")
+        if app.SlideShowWindows.Count < 1:
+            return None
+        ssw = app.SlideShowWindows(1)
+        current = int(ssw.View.CurrentShowPosition)
+        total = int(ssw.Presentation.Slides.Count)
+        remaining = max(0, total - current)
+        return {
+            "active": True,
+            "current": current,
+            "total": total,
+            "remaining": remaining,
         }
-        return true;
-      } catch (e) {
-        roomCodeEl.textContent = "인증 오류";
-        setStatus("잘못된 토큰", "error");
-        return false;
-      }
-    }
+    except Exception:
+        return None
+    finally:
+        try:
+            pythoncom.CoUninitialize()
+        except Exception:
+            pass
 
-    const tokenValid = parseTokenPayload();
 
-    async function connectRemoteMqtt() {
-      if (mqttStarted || !tokenValid) return;
-      mqttStarted = true;
+class PPTRemoteApp:
+    def __init__(self, root: tk.Tk):
+        self.root = root
+        self.root.title("PPT QR 리모컨")
+        self.root.geometry("360x510")
+        self.root.resizable(False, False)
 
-      roomCodeEl.textContent = "암호화 연결됨";
-      const channelHash = await sha256Hex(`${SECRET_KEY}:${decodedRoom}:${expectedPin}`);
-      targetTopic = `ppt-remote/${channelHash}/cmd`;
-      statusTopic = `ppt-remote/${channelHash}/status`;
-      setStatus("연결 중...", "");
+        self.theme_key = load_saved_theme()
+        self.status_text = "중계 서버 연결 중..."
+        self.status_color = THEMES[self.theme_key]["sub"]
 
-      client = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
-        clientId: `mobile-${channelHash.slice(0, 8)}-${Math.random().toString(16).slice(2, 6)}`,
-        clean: true,
-        reconnectPeriod: 2000,
-        connectTimeout: 8000,
-      });
+        self._internal_room = uuid.uuid4().hex[:12].upper()
+        self.pin_code = f"{random.randint(0, 9999):04d}"
+        self.token = encrypt_token_payload(self._internal_room, self.pin_code, SECRET_KEY)
+        self.channel_hash = make_channel_hash(self._internal_room, self.pin_code, SECRET_KEY)
+        self.topic = f"ppt-remote/{self.channel_hash}/cmd"
+        self.status_topic = f"ppt-remote/{self.channel_hash}/status"
+        self.pair_url = f"{REMOTE_BASE_URL}?token={self.token}"
 
-      client.on("connect", () => {
-        if (statusTopic) {
-          client.subscribe(statusTopic, { qos: 0 }, (err) => {
-            if (!err && isUnlocked) {
-              setStatus("연결중", "connected");
-            }
-          });
-        } else if (isUnlocked) {
-          setStatus("연결중", "connected");
-        }
-      });
+        self._stop_event = threading.Event()
+        self.tk_qr = None
+        self.main_frame = tk.Frame(self.root)
+        self.main_frame.pack(fill="both", expand=True)
 
-      client.on("message", (topic, message) => {
-        if (topic !== statusTopic) return;
-        try {
-          const text = message ? message.toString() : "";
-          const data = JSON.parse(text);
-          updateSlideInfoDisplay(data);
-        } catch (e) {}
-      });
+        self._show_qr_screen()
+        self._start_mqtt()
+        self._start_slide_watcher()
 
-      client.on("reconnect", () => {
-        if (isUnlocked) setStatus("재연결 중...", "");
-      });
+    @property
+    def theme(self) -> dict:
+        return THEMES[self.theme_key]
 
-      client.on("offline", () => {
-        if (isUnlocked) setStatus("오프라인", "error");
-      });
+    def _toggle_theme(self):
+        self.theme_key = "black" if self.theme_key == "white" else "white"
+        save_theme_setting(self.theme_key)
+        self._show_qr_screen()
 
-      client.on("error", () => {
-        if (isUnlocked) setStatus("연결 오류", "error");
-      });
-    }
+    def _clear_frame(self):
+        for widget in self.main_frame.winfo_children():
+            widget.destroy()
 
-    function unlockRemote() {
-      if (!tokenValid) {
-        pinErrorEl.textContent = "유효한 QR 토큰이 아닙니다.";
-        return;
-      }
-      const entered = pinInputEl.value.trim();
-      if (entered === expectedPin) {
-        isUnlocked = true;
-        pinErrorEl.textContent = "";
-        lockScreenEl.style.display = "none";
-        remoteViewEl.classList.add("unlocked");
-        connectRemoteMqtt();
-      } else {
-        pinErrorEl.textContent = "4자리 비밀번호가 일치하지 않습니다.";
-        pinInputEl.value = "";
-        pinInputEl.focus();
-      }
-    }
+    def _show_qr_screen(self):
+        self._clear_frame()
+        t = self.theme
 
-    pinSubmitEl.addEventListener("click", unlockRemote);
-    pinInputEl.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        unlockRemote();
-      }
-    });
+        self.root.configure(bg=t["bg"])
+        self.main_frame.configure(bg=t["bg"])
 
-    function bindPressFeedback(btnEl, action) {
-      const startPress = () => {
-        if (!isUnlocked) return;
-        btnEl.classList.add("pressed");
-      };
-      const endPress = () => {
-        btnEl.classList.remove("pressed");
-        if (typeof btnEl.blur === "function") {
-          btnEl.blur();
-        }
-      };
+        box = tk.Frame(self.main_frame, bg=t["bg"], padx=24, pady=18)
+        box.pack(fill="both", expand=True)
 
-      btnEl.addEventListener("pointerdown", startPress);
-      btnEl.addEventListener("pointerup", () => {
-        endPress();
-        sendAction(action);
-      });
-      btnEl.addEventListener("pointercancel", endPress);
-      btnEl.addEventListener("pointerleave", endPress);
-    }
+        top_bar = tk.Frame(box, bg=t["bg"])
+        top_bar.pack(fill="x", pady=(0, 6))
 
-    function sendAction(action) {
-      if (!isUnlocked) return;
-      if (navigator.vibrate) {
-        navigator.vibrate(14);
-      }
-      if (!client || !client.connected || !targetTopic) {
-        setStatus("연결 안 됨", "error");
-        return;
-      }
-      client.publish(targetTopic, JSON.stringify({ action }), { qos: 0 });
-    }
+        next_theme_label = "블랙 테마" if self.theme_key == "white" else "화이트 테마"
+        tk.Button(
+            top_bar,
+            text=f"테마: {t['name']}  ·  {next_theme_label}로 전환",
+            font=("Malgun Gothic", 8, "bold"),
+            fg=t["toggle_fg"],
+            bg=t["toggle_bg"],
+            activebackground=t["surface"],
+            activeforeground=t["toggle_fg"],
+            relief="flat",
+            cursor="hand2",
+            padx=10,
+            pady=4,
+            command=self._toggle_theme,
+        ).pack(anchor="e")
 
-    const btnNext = document.getElementById("btnNext");
-    const btnPrev = document.getElementById("btnPrev");
-    const btnStart = document.getElementById("btnStart");
-    const btnExit = document.getElementById("btnExit");
+        tk.Label(
+            box,
+            text="PPT REMOTE",
+            font=("Segoe UI", 18, "bold"),
+            fg=t["fg"],
+            bg=t["bg"],
+        ).pack(pady=(2, 2))
 
-    bindPressFeedback(btnNext, "NEXT");
-    bindPressFeedback(btnPrev, "PREV");
-    bindPressFeedback(btnStart, "START");
-    bindPressFeedback(btnExit, "EXIT");
-  </script>
-</body>
-</html>
-```[cite: 5]
+        tk.Label(
+            box,
+            text="Scan to Conrol",
+            font=("Segoe UI", 10),
+            fg=t["sub"],
+            bg=t["bg"],
+        ).pack(pady=(0, 12))
 
-### 적용 후 확인 팁
-* GitHub 저장소에 이 `remote.html`을 올린 뒤, 폰 브라우저에서는 캐시 방지를 위해 주소 끝에 `&v=4`를 붙여 열어 보세요[cite: 5].
-* 그래도 `슬라이드 대기`로 나온다면 `ppt_remote_pc.py`에서 `get_powerpoint_slide_info()`가 COM 연결에 실패해 `{"active": False}`를 보내고 있을 가능성이 크므로, 파워포인트와 `ppt_remote_pc.exe`를 같은 권한(일반 또는 관리자)으로 실행해 확인해 보세요[cite: 4, 5].
+        qr_pil = qrcode.make(self.pair_url, border=3).convert("RGB")
+        if t["invert_qr"]:
+            qr_pil = ImageOps.invert(qr_pil)
+        qr_img = qr_pil.resize((190, 190), Image.Resampling.NEAREST)
+        self.tk_qr = ImageTk.PhotoImage(qr_img)
+        tk.Label(box, image=self.tk_qr, bg=t["bg"], bd=0).pack(pady=(0, 12))
+
+        pin_box = tk.Frame(box, bg=t["surface"], padx=18, pady=8)
+        pin_box.pack(pady=(0, 8))
+
+        tk.Label(
+            pin_box,
+            text="연결 비밀번호",
+            font=("Malgun Gothic", 8, "bold"),
+            fg=t["sub"],
+            bg=t["surface"],
+        ).pack()
+
+        tk.Label(
+            pin_box,
+            text=self.pin_code,
+            font=("Consolas", 20, "bold"),
+            fg=t["fg"],
+            bg=t["surface"],
+        ).pack()
+
+        self.status_label = tk.Label(
+            box,
+            text=self.status_text,
+            font=("Malgun Gothic", 9),
+            fg=self.status_color,
+            bg=t["bg"],
+            pady=4,
+        )
+        self.status_label.pack()
+
+        tk.Label(
+            box,
+            text="※ 슬라이드 쇼 화면을 한 번 클릭한 뒤 사용하세요.",
+            font=("Malgun Gothic", 8),
+            fg=t["muted"],
+            bg=t["bg"],
+            pady=4,
+        ).pack()
+
+    def _set_status(self, text: str, color: str):
+        self.status_text = text
+        self.status_color = color
+        if hasattr(self, "status_label") and self.status_label.winfo_exists():
+            self.status_label.config(text=text, fg=color)
+
+    def _publish_slide_status(self):
+        try:
+            if not hasattr(self, "client") or not self.client.is_connected():
+                return
+            info = get_powerpoint_slide_info()
+            payload = info if info else {"active": False}
+            self.client.publish(self.status_topic, json.dumps(payload), qos=0)
+        except Exception:
+            pass
+
+    def _start_slide_watcher(self):
+        def _loop():
+            last_snapshot = None
+            while not self._stop_event.is_set():
+                info = get_powerpoint_slide_info()
+                snapshot = (
+                    (info["current"], info["total"], info["remaining"])
+                    if info
+                    else None
+                )
+                if snapshot != last_snapshot:
+                    last_snapshot = snapshot
+                    self._publish_slide_status()
+                time.sleep(0.4)
+
+        threading.Thread(target=_loop, daemon=True).start()
+
+    def _on_connect(self, client, userdata, flags, rc):
+        if rc == 0:
+            client.subscribe(self.topic)
+            self.root.after(
+                0,
+                lambda: self._set_status("연결중", self.theme["ok"]),
+            )
+            self._publish_slide_status()
+        else:
+            self.root.after(
+                0,
+                lambda: self._set_status(f"연결 실패 (코드: {rc})", self.theme["err"]),
+            )
+
+    def _on_message(self, client, userdata, msg):
+        try:
+            payload = json.loads(msg.payload.decode("utf-8"))
+            action = payload.get("action", "")
+        except Exception:
+            action = msg.payload.decode("utf-8").strip()
+
+        if action == "NEXT":
+            pyautogui.press("right")
+        elif action == "PREV":
+            pyautogui.press("left")
+        elif action == "START":
+            pyautogui.press("f5")
+        elif action == "EXIT":
+            pyautogui.press("esc")
+
+        if action in {"NEXT", "PREV", "START", "EXIT"}:
+            self.root.after(
+                0,
+                lambda act=action: self._set_status(f"수신 명령: {act}", self.theme["fg"]),
+            )
+            time.sleep(0.15)
+            self._publish_slide_status()
+
+    def _start_mqtt(self):
+        self.client = mqtt.Client(
+            mqtt.CallbackAPIVersion.VERSION1,
+            client_id=f"pc-{self.channel_hash[:10]}",
+            transport="websockets",
+        )
+        self.client.tls_set()
+        self.client.on_connect = self._on_connect
+        self.client.on_message = self._on_message
+        self.client.connect_async(MQTT_BROKER, MQTT_PORT, keepalive=60)
+        self.client.loop_start()
+
+    def close(self):
+        self._stop_event.set()
+        try:
+            self.client.loop_stop()
+            self.client.disconnect()
+        except Exception:
+            pass
+        self.root.destroy()
+
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = PPTRemoteApp(root)
+    root.protocol("WM_DELETE_WINDOW", app.close)
+    root.mainloop()

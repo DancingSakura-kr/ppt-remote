@@ -200,6 +200,10 @@
       white-space: nowrap;
     }
 
+    .status-pill.hidden {
+      display: none;
+    }
+
     .status-dot {
       width: 8px;
       height: 8px;
@@ -214,37 +218,6 @@
 
     .status-pill.error {
       color: var(--err-color);
-    }
-
-    .slide-banner {
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 11px 16px;
-      border-radius: 20px;
-      background: var(--topbar-bg);
-      backdrop-filter: blur(24px) saturate(160%);
-      -webkit-backdrop-filter: blur(24px) saturate(160%);
-      border: 1px solid var(--glass-border);
-      box-shadow:
-        inset 0 1px 0 var(--glass-top-sheen),
-        inset 0 -1px 0 var(--glass-bottom-shadow),
-        var(--card-shadow);
-    }
-
-    .slide-current {
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: -0.2px;
-      color: var(--text-main);
-    }
-
-    .slide-remaining {
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-sub);
     }
 
     .lock-screen {
@@ -548,11 +521,6 @@
     </section>
 
     <div id="remoteView" class="remote-view">
-      <section class="slide-banner" aria-label="슬라이드 진행 현황">
-        <span id="slideCurrent" class="slide-current">쇼 대기 중</span>
-        <span id="slideRemaining" class="slide-remaining">-</span>
-      </section>
-
       <section class="controls-main">
         <button id="btnNext" class="glass-btn btn-next" type="button" aria-label="다음 슬라이드">
           <span class="label">다음 슬라이드 ▶</span>
@@ -588,8 +556,6 @@
     const roomCodeEl = document.getElementById("roomCode");
     const statusPillEl = document.getElementById("statusPill");
     const statusTextEl = document.getElementById("statusText");
-    const slideCurrentEl = document.getElementById("slideCurrent");
-    const slideRemainingEl = document.getElementById("slideRemaining");
     const lockScreenEl = document.getElementById("lockScreen");
     const remoteViewEl = document.getElementById("remoteView");
     const pinInputEl = document.getElementById("pinInput");
@@ -621,28 +587,19 @@
 
     let client = null;
     let targetTopic = "";
-    let statusTopic = "";
     let expectedPin = "";
     let decodedRoom = "";
     let isUnlocked = false;
     let mqttStarted = false;
 
     function setStatus(text, state = "") {
-      statusTextEl.textContent = text;
-      statusPillEl.className = "status-pill" + (state ? ` ${state}` : "");
-    }
-
-    function updateSlideBanner(data) {
-      if (!data || !data.active) {
-        slideCurrentEl.textContent = "쇼 대기 중";
-        slideRemainingEl.textContent = "-";
+      if (!text) {
+        statusTextEl.textContent = "";
+        statusPillEl.className = "status-pill hidden";
         return;
       }
-      const cur = Number(data.current) || 0;
-      const tot = Number(data.total) || 0;
-      const rem = Number.isFinite(Number(data.remaining)) ? Number(data.remaining) : Math.max(0, tot - cur);
-      slideCurrentEl.textContent = `${cur} / ${tot} 슬라이드`;
-      slideRemainingEl.textContent = rem === 0 ? "마지막 슬라이드" : `${rem}장 남음`;
+      statusTextEl.textContent = text;
+      statusPillEl.className = "status-pill" + (state ? ` ${state}` : "");
     }
 
     function xorCipherBytes(bytes, keyStr) {
@@ -708,8 +665,7 @@
       roomCodeEl.textContent = "암호화 연결됨";
       const channelHash = await sha256Hex(`${SECRET_KEY}:${decodedRoom}:${expectedPin}`);
       targetTopic = `ppt-remote/${channelHash}/cmd`;
-      statusTopic = `ppt-remote/${channelHash}/status`;
-      setStatus("연결 중...", "");
+      setStatus("", "");
 
       client = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
         clientId: `mobile-${channelHash.slice(0, 8)}-${Math.random().toString(16).slice(2, 6)}`,
@@ -719,16 +675,7 @@
       });
 
       client.on("connect", () => {
-        client.subscribe(statusTopic, { qos: 0 });
-        if (isUnlocked) setStatus("연결중", "connected");
-      });
-
-      client.on("message", (topic, message) => {
-        if (topic !== statusTopic) return;
-        try {
-          const parsed = JSON.parse(message.toString());
-          updateSlideBanner(parsed);
-        } catch (e) {}
+        if (isUnlocked) setStatus("", "");
       });
 
       client.on("reconnect", () => {

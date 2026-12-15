@@ -7,15 +7,14 @@
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     :root {
-      --bg-base: #040508;
-      --glass-surface: rgba(16, 20, 30, 0.56);
-      --glass-surface-hover: rgba(26, 32, 48, 0.68);
+      --bg-base: #000000;
+      --glass-surface: rgba(255, 255, 255, 0.045);
+      --glass-surface-hover: rgba(255, 255, 255, 0.08);
       --glass-border: rgba(255, 255, 255, 0.14);
       --glass-border-bright: rgba(255, 255, 255, 0.28);
-      --glass-top-sheen: rgba(255, 255, 255, 0.34);
-      --text-main: #f7f9fc;
-      --text-sub: rgba(226, 232, 240, 0.62);
-      --accent-blue-glow: rgba(37, 99, 235, 0.36);
+      --glass-top-sheen: rgba(255, 255, 255, 0.36);
+      --text-main: #f5f5f7;
+      --text-sub: rgba(245, 245, 247, 0.58);
       --ok-color: #34d399;
       --warn-color: #fbbf24;
       --err-color: #f87171;
@@ -38,17 +37,15 @@
       overflow: hidden;
     }
 
-    /* 유리 굴절감을 살려주는 깊은 블랙 + 은은한 광원 배경 */
+    /* 파란 광원 없이 순수 블랙 베이스 위에 미세한 유리 반사 느낌만 부여 */
     .ambient-bg {
       position: fixed;
       inset: 0;
       z-index: 0;
       pointer-events: none;
       background:
-        radial-gradient(ellipse 75% 55% at 15% 12%, rgba(59, 130, 246, 0.24), transparent 60%),
-        radial-gradient(ellipse 70% 60% at 88% 82%, rgba(14, 165, 233, 0.14), transparent 62%),
-        radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.03), transparent 70%),
-        linear-gradient(180deg, #06080e 0%, #030407 100%);
+        radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255, 255, 255, 0.045), transparent 65%),
+        #000000;
     }
 
     .app {
@@ -74,16 +71,16 @@
       border-radius: 20px;
       background: linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.09) 0%,
+        rgba(255, 255, 255, 0.085) 0%,
         var(--glass-surface) 100%
       );
-      backdrop-filter: blur(26px) saturate(180%);
-      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      backdrop-filter: blur(26px) saturate(160%);
+      -webkit-backdrop-filter: blur(26px) saturate(160%);
       border: 1px solid var(--glass-border);
       box-shadow:
         inset 0 1px 0 var(--glass-top-sheen),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.6),
-        0 14px 32px rgba(0, 0, 0, 0.65);
+        inset 0 -1px 0 rgba(0, 0, 0, 0.8),
+        0 14px 32px rgba(0, 0, 0, 0.75);
       font-size: 13px;
     }
 
@@ -112,9 +109,9 @@
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.07);
       border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
       font-size: 12px;
-      color: #bae6fd;
+      color: #e5e7eb;
     }
 
     .status-pill {
@@ -131,7 +128,7 @@
       height: 8px;
       border-radius: 50%;
       background: currentColor;
-      box-shadow: 0 0 10px currentColor;
+      box-shadow: 0 0 8px currentColor;
     }
 
     .status-pill.connected {
@@ -158,16 +155,16 @@
       border-radius: 28px;
       background: linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.085) 0%,
-        var(--glass-surface) 45%,
-        rgba(8, 10, 16, 0.72) 100%
+        rgba(255, 255, 255, 0.08) 0%,
+        var(--glass-surface) 48%,
+        rgba(0, 0, 0, 0.78) 100%
       );
-      backdrop-filter: blur(28px) saturate(185%);
-      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
       box-shadow:
         inset 0 1px 0 var(--glass-top-sheen),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.7),
-        0 18px 38px rgba(0, 0, 0, 0.7);
+        inset 0 -1px 0 rgba(0, 0, 0, 0.85),
+        0 18px 38px rgba(0, 0, 0, 0.8);
       color: var(--text-main);
       cursor: pointer;
       display: flex;
@@ -178,7 +175,6 @@
       transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
 
-    /* 유리 패널 상단 사선/수평 반사광 */
     .glass-btn::before {
       content: "";
       position: absolute;
@@ -186,7 +182,7 @@
       left: 6%;
       right: 6%;
       height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.52), transparent);
       pointer-events: none;
     }
 
@@ -196,9 +192,9 @@
       inset: 0;
       background: linear-gradient(
         125deg,
-        rgba(255, 255, 255, 0.09) 0%,
+        rgba(255, 255, 255, 0.085) 0%,
         rgba(255, 255, 255, 0.02) 38%,
-        transparent 60%
+        transparent 62%
       );
       pointer-events: none;
     }
@@ -206,9 +202,9 @@
     .glass-btn:hover {
       background: linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.12) 0%,
+        rgba(255, 255, 255, 0.115) 0%,
         var(--glass-surface-hover) 50%,
-        rgba(10, 13, 22, 0.75) 100%
+        rgba(0, 0, 0, 0.8) 100%
       );
       border-color: var(--glass-border-bright);
     }
@@ -216,64 +212,55 @@
     .glass-btn:active,
     .glass-btn.pressed {
       transform: scale(0.975);
+      background: rgba(255, 255, 255, 0.14);
     }
 
-    /* 다음 슬라이드: 스모키 딥 블루 글래스 */
+    /* 다음 슬라이드: 밝은 유리 광택과 미세한 흰 테두리로 주 버튼 강조 */
     .btn-next {
       flex: 1.45;
       background: linear-gradient(
-        160deg,
-        rgba(96, 165, 250, 0.28) 0%,
-        rgba(37, 99, 235, 0.22) 48%,
-        rgba(10, 16, 32, 0.72) 100%
+        165deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 255, 255, 0.055) 52%,
+        rgba(0, 0, 0, 0.78) 100%
       );
-      border-color: rgba(147, 197, 253, 0.34);
+      border-color: rgba(255, 255, 255, 0.24);
       box-shadow:
-        inset 0 1px 0 rgba(219, 234, 254, 0.45),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.7),
-        0 18px 42px rgba(0, 0, 0, 0.75),
-        0 0 36px var(--accent-blue-glow);
+        inset 0 1px 0 rgba(255, 255, 255, 0.48),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.85),
+        0 18px 42px rgba(0, 0, 0, 0.85);
     }
 
     .btn-next:active,
     .btn-next.pressed {
       background: linear-gradient(
-        160deg,
-        rgba(96, 165, 250, 0.42) 0%,
-        rgba(37, 99, 235, 0.34) 100%
+        165deg,
+        rgba(255, 255, 255, 0.24) 0%,
+        rgba(255, 255, 255, 0.1) 100%
       );
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.55),
-        0 8px 20px rgba(0, 0, 0, 0.75),
-        0 0 44px rgba(59, 130, 246, 0.52);
     }
 
     .btn-next .label {
       font-size: 24px;
       font-weight: 700;
       letter-spacing: -0.3px;
-      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
     }
 
     .btn-next .sub {
       font-size: 12.5px;
-      color: rgba(224, 242, 254, 0.78);
+      color: var(--text-sub);
     }
 
-    /* 이전 슬라이드: 짙은 옵시디언 글래스 */
+    /* 이전 슬라이드: 더 짙은 다크 유리 */
     .btn-prev {
       flex: 1;
       background: linear-gradient(
-        165deg,
-        rgba(255, 255, 255, 0.085) 0%,
-        rgba(15, 19, 28, 0.62) 55%,
-        rgba(5, 7, 11, 0.8) 100%
+        170deg,
+        rgba(255, 255, 255, 0.065) 0%,
+        rgba(255, 255, 255, 0.025) 55%,
+        rgba(0, 0, 0, 0.85) 100%
       );
-    }
-
-    .btn-prev:active,
-    .btn-prev.pressed {
-      background: rgba(255, 255, 255, 0.14);
     }
 
     .btn-prev .label {
@@ -309,13 +296,13 @@
     }
 
     .btn-exit {
-      border-color: rgba(248, 113, 113, 0.24);
+      border-color: rgba(248, 113, 113, 0.26);
     }
 
     .btn-exit:active,
     .btn-exit.pressed {
       background: rgba(248, 113, 113, 0.18);
-      border-color: rgba(248, 113, 113, 0.48);
+      border-color: rgba(248, 113, 113, 0.5);
     }
   </style>
 </head>

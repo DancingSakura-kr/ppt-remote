@@ -8,17 +8,74 @@
   <style>
     :root {
       --bg-base: #000000;
+      --ambient-grad: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255, 255, 255, 0.045), transparent 65%), #000000;
+      --topbar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.045) 100%);
       --glass-surface: rgba(255, 255, 255, 0.045);
       --glass-surface-hover: rgba(255, 255, 255, 0.08);
       --glass-border: rgba(255, 255, 255, 0.14);
       --glass-border-bright: rgba(255, 255, 255, 0.28);
       --glass-top-sheen: rgba(255, 255, 255, 0.36);
+      --glass-bottom-shadow: rgba(0, 0, 0, 0.85);
+      --card-shadow: 0 18px 38px rgba(0, 0, 0, 0.8);
       --text-main: #f5f5f7;
       --text-sub: rgba(245, 245, 247, 0.58);
+      --badge-bg: rgba(255, 255, 255, 0.07);
+      --badge-border: rgba(255, 255, 255, 0.16);
+      --badge-text: #e5e7eb;
+      --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.045) 50%, rgba(0, 0, 0, 0.82) 100%);
+      --btn-default-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.045) 48%, rgba(0, 0, 0, 0.78) 100%);
+      --btn-prev-bg: linear-gradient(170deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.025) 55%, rgba(0, 0, 0, 0.85) 100%);
+      --btn-pressed-bg: rgba(255, 255, 255, 0.14);
+      --next-bg: linear-gradient(165deg, rgba(167, 139, 250, 0.30) 0%, rgba(124, 58, 237, 0.22) 52%, rgba(12, 8, 24, 0.82) 100%);
+      --next-border: rgba(196, 181, 253, 0.38);
+      --next-sheen: rgba(237, 233, 254, 0.48);
+      --next-sub: rgba(237, 233, 254, 0.78);
+      --next-text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+      --next-pressed-bg: #000000;
+      --next-pressed-fg: #f5f5f7;
+      --next-pressed-sub: rgba(245, 245, 247, 0.6);
+      --input-bg: rgba(255, 255, 255, 0.06);
+      --input-border: rgba(255, 255, 255, 0.2);
       --violet-glow: rgba(139, 92, 246, 0.34);
       --ok-color: #34d399;
       --warn-color: #fbbf24;
       --err-color: #f87171;
+    }
+
+    body.theme-white {
+      --bg-base: #f4f4f6;
+      --ambient-grad: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(139, 92, 246, 0.08), transparent 65%), #f4f4f6;
+      --topbar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.76) 100%);
+      --glass-surface: rgba(255, 255, 255, 0.82);
+      --glass-surface-hover: rgba(255, 255, 255, 0.96);
+      --glass-border: rgba(0, 0, 0, 0.09);
+      --glass-border-bright: rgba(0, 0, 0, 0.18);
+      --glass-top-sheen: rgba(255, 255, 255, 0.95);
+      --glass-bottom-shadow: rgba(0, 0, 0, 0.06);
+      --card-shadow: 0 12px 28px rgba(0, 0, 0, 0.07);
+      --text-main: #111113;
+      --text-sub: rgba(17, 17, 19, 0.56);
+      --badge-bg: rgba(0, 0, 0, 0.05);
+      --badge-border: rgba(0, 0, 0, 0.1);
+      --badge-text: #27272a;
+      --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.86) 100%);
+      --btn-default-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 248, 250, 0.88) 100%);
+      --btn-prev-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 246, 248, 0.9) 100%);
+      --btn-pressed-bg: rgba(0, 0, 0, 0.07);
+      --next-bg: linear-gradient(165deg, rgba(167, 139, 250, 0.34) 0%, rgba(139, 92, 246, 0.22) 60%, rgba(255, 255, 255, 0.92) 100%);
+      --next-border: rgba(124, 58, 237, 0.34);
+      --next-sheen: rgba(255, 255, 255, 0.9);
+      --next-sub: rgba(76, 29, 149, 0.78);
+      --next-text-shadow: none;
+      --next-pressed-bg: #111113;
+      --next-pressed-fg: #ffffff;
+      --next-pressed-sub: rgba(255, 255, 255, 0.72);
+      --input-bg: rgba(0, 0, 0, 0.045);
+      --input-border: rgba(0, 0, 0, 0.16);
+      --violet-glow: rgba(139, 92, 246, 0.18);
+      --ok-color: #15803d;
+      --warn-color: #b45309;
+      --err-color: #dc2626;
     }
 
     * {
@@ -36,6 +93,7 @@
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .ambient-bg {
@@ -43,9 +101,7 @@
       inset: 0;
       z-index: 0;
       pointer-events: none;
-      background:
-        radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255, 255, 255, 0.045), transparent 65%),
-        #000000;
+      background: var(--ambient-grad);
     }
 
     .app {
@@ -67,20 +123,17 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 11px 15px;
+      gap: 8px;
+      padding: 10px 13px;
       border-radius: 20px;
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.085) 0%,
-        var(--glass-surface) 100%
-      );
+      background: var(--topbar-bg);
       backdrop-filter: blur(26px) saturate(160%);
       -webkit-backdrop-filter: blur(26px) saturate(160%);
       border: 1px solid var(--glass-border);
       box-shadow:
         inset 0 1px 0 var(--glass-top-sheen),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.8),
-        0 14px 32px rgba(0, 0, 0, 0.75);
+        inset 0 -1px 0 var(--glass-bottom-shadow),
+        var(--card-shadow);
       font-size: 13px;
     }
 
@@ -98,29 +151,54 @@
     .room-badge {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       font-weight: 600;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.2px;
       color: var(--text-main);
+      min-width: 0;
     }
 
     .room-code {
-      padding: 3px 10px;
+      padding: 3px 9px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
-      font-size: 12px;
-      color: #e5e7eb;
+      background: var(--badge-bg);
+      border: 1px solid var(--badge-border);
+      box-shadow: inset 0 1px 0 var(--glass-top-sheen);
+      font-size: 11.5px;
+      color: var(--badge-text);
+      white-space: nowrap;
+    }
+
+    .topbar-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .theme-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--badge-border);
+      background: var(--badge-bg);
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .theme-btn:active {
+      transform: scale(0.95);
     }
 
     .status-pill {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       font-weight: 600;
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--warn-color);
+      white-space: nowrap;
     }
 
     .status-dot {
@@ -153,18 +231,13 @@
       width: 100%;
       padding: 32px 22px;
       border-radius: 28px;
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.085) 0%,
-        var(--glass-surface) 50%,
-        rgba(0, 0, 0, 0.82) 100%
-      );
+      background: var(--card-bg);
       backdrop-filter: blur(28px) saturate(160%);
       -webkit-backdrop-filter: blur(28px) saturate(160%);
       border: 1px solid var(--glass-border);
       box-shadow:
         inset 0 1px 0 var(--glass-top-sheen),
-        0 18px 42px rgba(0, 0, 0, 0.85);
+        var(--card-shadow);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -200,8 +273,8 @@
       width: 180px;
       padding: 13px 16px;
       border-radius: 16px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--input-border);
+      background: var(--input-bg);
       color: var(--text-main);
       font-size: 22px;
       font-weight: 700;
@@ -212,19 +285,19 @@
     }
 
     .pin-input:focus {
-      border-color: rgba(196, 181, 253, 0.65);
-      box-shadow: 0 0 22px rgba(139, 92, 246, 0.25);
+      border-color: rgba(139, 92, 246, 0.65);
+      box-shadow: 0 0 22px rgba(139, 92, 246, 0.22);
     }
 
     .pin-btn {
       width: 180px;
       padding: 12px 18px;
       border-radius: 16px;
-      border: 1px solid rgba(196, 181, 253, 0.35);
+      border: 1px solid var(--next-border);
       background: linear-gradient(
         165deg,
-        rgba(167, 139, 250, 0.28) 0%,
-        rgba(124, 58, 237, 0.2) 100%
+        rgba(167, 139, 250, 0.34) 0%,
+        rgba(124, 58, 237, 0.24) 100%
       );
       color: var(--text-main);
       font-size: 14.5px;
@@ -268,18 +341,13 @@
       width: 100%;
       border: 1px solid var(--glass-border);
       border-radius: 28px;
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.08) 0%,
-        var(--glass-surface) 48%,
-        rgba(0, 0, 0, 0.78) 100%
-      );
+      background: var(--btn-default-bg);
       backdrop-filter: blur(28px) saturate(160%);
       -webkit-backdrop-filter: blur(28px) saturate(160%);
       box-shadow:
         inset 0 1px 0 var(--glass-top-sheen),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.85),
-        0 18px 38px rgba(0, 0, 0, 0.8);
+        inset 0 -1px 0 var(--glass-bottom-shadow),
+        var(--card-shadow);
       color: var(--text-main);
       cursor: pointer;
       display: flex;
@@ -287,7 +355,7 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+      transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, color 0.12s ease;
     }
 
     .glass-btn::before {
@@ -315,71 +383,62 @@
     }
 
     .glass-btn:hover {
-      background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.115) 0%,
-        var(--glass-surface-hover) 50%,
-        rgba(0, 0, 0, 0.8) 100%
-      );
       border-color: var(--glass-border-bright);
     }
 
     .glass-btn:active,
     .glass-btn.pressed {
       transform: scale(0.975);
-      background: rgba(255, 255, 255, 0.14);
+      background: var(--btn-pressed-bg);
     }
 
-    /* 다음 슬라이드: 평소에는 보라빛 유리 유지 */
+    /* 다음 슬라이드: 평소에는 보라빛 유지 */
     .btn-next,
     .btn-next:hover,
     .btn-next:focus {
       flex: 1.45;
-      background: linear-gradient(
-        165deg,
-        rgba(167, 139, 250, 0.30) 0%,
-        rgba(124, 58, 237, 0.22) 52%,
-        rgba(12, 8, 24, 0.82) 100%
-      );
-      border-color: rgba(196, 181, 253, 0.38);
+      background: var(--next-bg);
+      border-color: var(--next-border);
+      color: var(--text-main);
       box-shadow:
-        inset 0 1px 0 rgba(237, 233, 254, 0.48),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.85),
-        0 18px 42px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 var(--next-sheen),
+        inset 0 -1px 0 var(--glass-bottom-shadow),
+        var(--card-shadow),
         0 0 36px var(--violet-glow);
     }
 
-    /* 다음 슬라이드: 누르는 동안만 검은색으로 전환 */
+    /* 다음 슬라이드: 누르는 동안만 다크/블랙 전환 */
     .btn-next:active,
     .btn-next.pressed {
       transform: scale(0.975);
-      background: #000000;
+      background: var(--next-pressed-bg);
       border-color: rgba(255, 255, 255, 0.16);
+      color: var(--next-pressed-fg);
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.12),
-        0 6px 16px rgba(0, 0, 0, 0.95);
+        0 6px 16px rgba(0, 0, 0, 0.35);
     }
 
     .btn-next .label {
       font-size: 24px;
       font-weight: 700;
       letter-spacing: -0.3px;
-      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+      text-shadow: var(--next-text-shadow);
     }
 
     .btn-next .sub {
       font-size: 12.5px;
-      color: rgba(237, 233, 254, 0.78);
+      color: var(--next-sub);
+    }
+
+    .btn-next:active .sub,
+    .btn-next.pressed .sub {
+      color: var(--next-pressed-sub);
     }
 
     .btn-prev {
       flex: 1;
-      background: linear-gradient(
-        170deg,
-        rgba(255, 255, 255, 0.065) 0%,
-        rgba(255, 255, 255, 0.025) 55%,
-        rgba(0, 0, 0, 0.85) 100%
-      );
+      background: var(--btn-prev-bg);
     }
 
     .btn-prev .label {
@@ -415,13 +474,13 @@
     }
 
     .btn-exit {
-      border-color: rgba(248, 113, 113, 0.26);
+      border-color: rgba(248, 113, 113, 0.32);
     }
 
     .btn-exit:active,
     .btn-exit.pressed {
       background: rgba(248, 113, 113, 0.18);
-      border-color: rgba(248, 113, 113, 0.5);
+      border-color: rgba(248, 113, 113, 0.55);
     }
   </style>
 </head>
@@ -434,9 +493,12 @@
         <span>채널</span>
         <span id="roomCode" class="room-code">암호화 보호 중</span>
       </div>
-      <div id="statusPill" class="status-pill">
-        <span class="status-dot"></span>
-        <span id="statusText">잠금 중</span>
+      <div class="topbar-right">
+        <button id="themeToggle" class="theme-btn" type="button">화이트</button>
+        <div id="statusPill" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="statusText">잠금 중</span>
+        </div>
       </div>
     </header>
 
@@ -486,6 +548,7 @@
 
   <script>
     const SECRET_KEY = "sakura-ppt-secret-2026";
+    const THEME_STORAGE_KEY = "ppt-remote-theme";
 
     const params = new URLSearchParams(window.location.search);
     const token = (params.get("token") || "").trim();
@@ -498,6 +561,29 @@
     const pinInputEl = document.getElementById("pinInput");
     const pinSubmitEl = document.getElementById("pinSubmit");
     const pinErrorEl = document.getElementById("pinError");
+    const themeToggleEl = document.getElementById("themeToggle");
+
+    function applyTheme(theme) {
+      const isWhite = theme === "white";
+      document.body.classList.toggle("theme-white", isWhite);
+      themeToggleEl.textContent = isWhite ? "블랙" : "화이트";
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, isWhite ? "white" : "black");
+      } catch (e) {}
+    }
+
+    (function initTheme() {
+      let saved = "black";
+      try {
+        saved = localStorage.getItem(THEME_STORAGE_KEY) || "black";
+      } catch (e) {}
+      applyTheme(saved);
+    })();
+
+    themeToggleEl.addEventListener("click", () => {
+      const isCurrentlyWhite = document.body.classList.contains("theme-white");
+      applyTheme(isCurrentlyWhite ? "black" : "white");
+    });
 
     let client = null;
     let targetTopic = "";

@@ -15,7 +15,7 @@
       --glass-top-sheen: rgba(255, 255, 255, 0.36);
       --text-main: #f5f5f7;
       --text-sub: rgba(245, 245, 247, 0.58);
-      --violet-glow: rgba(139, 92, 246, 0.28);
+      --violet-glow: rgba(139, 92, 246, 0.34);
       --ok-color: #34d399;
       --warn-color: #fbbf24;
       --err-color: #f87171;
@@ -287,7 +287,7 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
     }
 
     .glass-btn::before {
@@ -330,33 +330,34 @@
       background: rgba(255, 255, 255, 0.14);
     }
 
-    .btn-next {
+    /* 다음 슬라이드: 평소에는 보라빛 유리 유지 */
+    .btn-next,
+    .btn-next:hover,
+    .btn-next:focus {
       flex: 1.45;
       background: linear-gradient(
         165deg,
-        rgba(167, 139, 250, 0.26) 0%,
-        rgba(124, 58, 237, 0.18) 52%,
-        rgba(8, 6, 16, 0.8) 100%
+        rgba(167, 139, 250, 0.30) 0%,
+        rgba(124, 58, 237, 0.22) 52%,
+        rgba(12, 8, 24, 0.82) 100%
       );
-      border-color: rgba(196, 181, 253, 0.34);
+      border-color: rgba(196, 181, 253, 0.38);
       box-shadow:
-        inset 0 1px 0 rgba(237, 233, 254, 0.45),
+        inset 0 1px 0 rgba(237, 233, 254, 0.48),
         inset 0 -1px 0 rgba(0, 0, 0, 0.85),
         0 18px 42px rgba(0, 0, 0, 0.85),
-        0 0 34px var(--violet-glow);
+        0 0 36px var(--violet-glow);
     }
 
+    /* 다음 슬라이드: 누르는 동안만 검은색으로 전환 */
     .btn-next:active,
     .btn-next.pressed {
-      background: linear-gradient(
-        165deg,
-        rgba(167, 139, 250, 0.38) 0%,
-        rgba(124, 58, 237, 0.28) 100%
-      );
+      transform: scale(0.975);
+      background: #000000;
+      border-color: rgba(255, 255, 255, 0.16);
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.55),
-        0 8px 20px rgba(0, 0, 0, 0.8),
-        0 0 42px rgba(139, 92, 246, 0.42);
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 6px 16px rgba(0, 0, 0, 0.95);
     }
 
     .btn-next .label {
@@ -548,7 +549,6 @@
       }
 
       try {
-        // 토큰 형식: "<12자리방코드>:<4자리PIN>"
         const raw = decodeToken(token).trim();
         const parts = raw.split(":");
         if (parts.length !== 2) throw new Error("invalid format");
@@ -626,12 +626,29 @@
       }
     });
 
-    function sendAction(action, btnEl) {
-      if (!isUnlocked) return;
-      if (btnEl) {
+    function bindPressFeedback(btnEl, action) {
+      const startPress = () => {
+        if (!isUnlocked) return;
         btnEl.classList.add("pressed");
-        setTimeout(() => btnEl.classList.remove("pressed"), 140);
-      }
+      };
+      const endPress = () => {
+        btnEl.classList.remove("pressed");
+        if (typeof btnEl.blur === "function") {
+          btnEl.blur();
+        }
+      };
+
+      btnEl.addEventListener("pointerdown", startPress);
+      btnEl.addEventListener("pointerup", () => {
+        endPress();
+        sendAction(action);
+      });
+      btnEl.addEventListener("pointercancel", endPress);
+      btnEl.addEventListener("pointerleave", endPress);
+    }
+
+    function sendAction(action) {
+      if (!isUnlocked) return;
       if (navigator.vibrate) {
         navigator.vibrate(14);
       }
@@ -647,10 +664,10 @@
     const btnStart = document.getElementById("btnStart");
     const btnExit = document.getElementById("btnExit");
 
-    btnNext.addEventListener("click", () => sendAction("NEXT", btnNext));
-    btnPrev.addEventListener("click", () => sendAction("PREV", btnPrev));
-    btnStart.addEventListener("click", () => sendAction("START", btnStart));
-    btnExit.addEventListener("click", () => sendAction("EXIT", btnExit));
+    bindPressFeedback(btnNext, "NEXT");
+    bindPressFeedback(btnPrev, "PREV");
+    bindPressFeedback(btnStart, "START");
+    bindPressFeedback(btnExit, "EXIT");
   </script>
 </body>
 </html>

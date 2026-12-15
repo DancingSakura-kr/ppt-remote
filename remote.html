@@ -8,12 +8,12 @@
   <style>
     :root {
       --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
-      --ease-spring: cubic-bezier(0.22, 1.18, 0.36, 1);
+      --ease-spring: cubic-bezier(0.22, 1.22, 0.36, 1);
       --bg-base: #000000;
       --ambient-grad: radial-gradient(ellipse 85% 50% at 50% -5%, rgba(255, 255, 255, 0.055), transparent 68%), #000000;
-      --aurora-1: radial-gradient(circle at 22% 12%, rgba(167, 139, 250, 0.34), transparent 52%);
-      --aurora-2: radial-gradient(circle at 82% 18%, rgba(52, 211, 153, 0.22), transparent 48%);
-      --aurora-3: radial-gradient(ellipse 90% 55% at 50% 100%, rgba(124, 58, 237, 0.18), transparent 65%);
+      --aurora-1: radial-gradient(circle at 20% 10%, rgba(167, 139, 250, 0.38), transparent 54%);
+      --aurora-2: radial-gradient(circle at 84% 14%, rgba(52, 211, 153, 0.24), transparent 50%);
+      --aurora-3: radial-gradient(ellipse 95% 60% at 50% 105%, rgba(124, 58, 237, 0.24), transparent 68%);
       --topbar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.045) 100%);
       --glass-surface: rgba(255, 255, 255, 0.045);
       --glass-surface-hover: rgba(255, 255, 255, 0.08);
@@ -31,9 +31,9 @@
       --btn-default-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.045) 48%, rgba(0, 0, 0, 0.8) 100%);
       --btn-prev-bg: linear-gradient(170deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.025) 55%, rgba(0, 0, 0, 0.86) 100%);
       --btn-pressed-bg: rgba(255, 255, 255, 0.14);
-      --next-bg: linear-gradient(165deg, rgba(167, 139, 250, 0.34) 0%, rgba(124, 58, 237, 0.24) 52%, rgba(12, 8, 24, 0.84) 100%);
-      --next-border: rgba(196, 181, 253, 0.42);
-      --next-sheen: rgba(237, 233, 254, 0.55);
+      --next-bg: linear-gradient(165deg, rgba(167, 139, 250, 0.36) 0%, rgba(124, 58, 237, 0.25) 52%, rgba(12, 8, 24, 0.85) 100%);
+      --next-border: rgba(196, 181, 253, 0.44);
+      --next-sheen: rgba(237, 233, 254, 0.58);
       --next-sub: rgba(237, 233, 254, 0.82);
       --next-text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
       --next-pressed-bg: #000000;
@@ -43,16 +43,18 @@
       --next-pressed-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 16px rgba(0, 0, 0, 0.35);
       --input-bg: rgba(255, 255, 255, 0.065);
       --input-border: rgba(255, 255, 255, 0.22);
-      --violet-glow: rgba(139, 92, 246, 0.38);
+      --violet-glow: rgba(139, 92, 246, 0.42);
       --ok-color: #34d399;
       --ok-glow: rgba(52, 211, 153, 0.38);
       --warn-color: #fbbf24;
       --err-color: #f87171;
+      --spotlight-color: rgba(216, 180, 254, 0.22);
+      --ripple-color: rgba(255, 255, 255, 0.24);
       --sweep-grad: linear-gradient(
         108deg,
         transparent 15%,
         rgba(255, 255, 255, 0.06) 35%,
-        rgba(255, 255, 255, 0.28) 50%,
+        rgba(255, 255, 255, 0.32) 50%,
         rgba(255, 255, 255, 0.06) 65%,
         transparent 85%
       );
@@ -61,9 +63,9 @@
     body.theme-white {
       --bg-base: #f4f4f6;
       --ambient-grad: radial-gradient(ellipse 85% 50% at 50% -5%, rgba(139, 92, 246, 0.09), transparent 68%), #f4f4f6;
-      --aurora-1: radial-gradient(circle at 22% 12%, rgba(139, 92, 246, 0.22), transparent 52%);
-      --aurora-2: radial-gradient(circle at 82% 18%, rgba(16, 185, 129, 0.15), transparent 48%);
-      --aurora-3: radial-gradient(ellipse 90% 55% at 50% 100%, rgba(124, 58, 237, 0.12), transparent 65%);
+      --aurora-1: radial-gradient(circle at 20% 10%, rgba(139, 92, 246, 0.24), transparent 54%);
+      --aurora-2: radial-gradient(circle at 84% 14%, rgba(16, 185, 129, 0.16), transparent 50%);
+      --aurora-3: radial-gradient(ellipse 95% 60% at 50% 105%, rgba(124, 58, 237, 0.14), transparent 68%);
       --topbar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.78) 100%);
       --glass-surface: rgba(255, 255, 255, 0.84);
       --glass-surface-hover: rgba(255, 255, 255, 0.96);
@@ -93,11 +95,13 @@
       --next-pressed-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 6px 18px rgba(124, 58, 237, 0.18);
       --input-bg: rgba(0, 0, 0, 0.045);
       --input-border: rgba(0, 0, 0, 0.16);
-      --violet-glow: rgba(139, 92, 246, 0.2);
+      --violet-glow: rgba(139, 92, 246, 0.22);
       --ok-color: #15803d;
       --ok-glow: rgba(21, 128, 61, 0.25);
       --warn-color: #b45309;
       --err-color: #dc2626;
+      --spotlight-color: rgba(139, 92, 246, 0.16);
+      --ripple-color: rgba(124, 58, 237, 0.18);
       --sweep-grad: linear-gradient(
         108deg,
         transparent 15%,
@@ -136,32 +140,26 @@
 
     .ambient-aurora {
       position: fixed;
-      inset: -12%;
+      inset: -14%;
       z-index: 0;
       pointer-events: none;
       background: var(--aurora-1), var(--aurora-2), var(--aurora-3);
-      filter: blur(22px);
+      filter: blur(24px);
       opacity: 0;
-      transform: scale(0.88) rotate(-3deg);
-      transition: opacity 1.1s var(--ease-apple), transform 1.2s var(--ease-apple);
+      transform: scale(0.86) rotate(-4deg);
+      transition: opacity 1.15s var(--ease-apple), transform 1.25s var(--ease-apple);
     }
 
     body.is-connected .ambient-aurora {
       opacity: 1;
       transform: scale(1) rotate(0deg);
-      animation: auroraDrift 9s ease-in-out infinite alternate;
+      animation: auroraDrift 8.5s ease-in-out infinite alternate;
     }
 
     @keyframes auroraDrift {
-      0% {
-        transform: translate3d(-1.5%, -1%, 0) scale(1);
-      }
-      50% {
-        transform: translate3d(1.5%, 1.2%, 0) scale(1.04);
-      }
-      100% {
-        transform: translate3d(-0.8%, 1.5%, 0) scale(1.01);
-      }
+      0% { transform: translate3d(-2%, -1.2%, 0) scale(1); }
+      50% { transform: translate3d(2%, 1.4%, 0) scale(1.05); }
+      100% { transform: translate3d(-1%, 1.8%, 0) scale(1.02); }
     }
 
     .app {
@@ -199,12 +197,12 @@
     }
 
     body.is-connected .topbar {
-      border-color: rgba(52, 211, 153, 0.34);
+      border-color: rgba(52, 211, 153, 0.36);
       box-shadow:
         inset 0 1px 0 var(--glass-top-sheen),
         inset 0 -1px 0 var(--glass-bottom-shadow),
         var(--card-shadow),
-        0 0 28px rgba(52, 211, 153, 0.12);
+        0 0 30px rgba(52, 211, 153, 0.14);
     }
 
     .topbar::before {
@@ -317,6 +315,15 @@
       box-shadow: 0 0 10px currentColor;
     }
 
+    .status-pill.connected .status-dot {
+      animation: connectedBreath 2.6s ease-in-out infinite;
+    }
+
+    @keyframes connectedBreath {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.78; }
+    }
+
     .status-pill.connected .status-dot::before,
     .status-pill.connected .status-dot::after {
       content: "";
@@ -336,14 +343,8 @@
     }
 
     @keyframes radarRipple {
-      0% {
-        transform: scale(0.75);
-        opacity: 0.95;
-      }
-      100% {
-        transform: scale(2.8);
-        opacity: 0;
-      }
+      0% { transform: scale(0.75); opacity: 0.95; }
+      100% { transform: scale(2.8); opacity: 0; }
     }
 
     .status-pill.connected {
@@ -495,21 +496,21 @@
     }
 
     .remote-view.unlocked .btn-next {
-      animation: appleRise 0.68s var(--ease-spring) 0.04s both;
+      animation: appleRise 0.72s var(--ease-spring) 0.04s both;
     }
 
     .remote-view.unlocked .btn-prev {
-      animation: appleRise 0.68s var(--ease-spring) 0.12s both;
+      animation: appleRise 0.72s var(--ease-spring) 0.12s both;
     }
 
     .remote-view.unlocked .sub-row {
-      animation: appleRise 0.68s var(--ease-spring) 0.2s both;
+      animation: appleRise 0.72s var(--ease-spring) 0.2s both;
     }
 
     @keyframes appleRise {
       0% {
         opacity: 0;
-        transform: translate3d(0, 28px, 0) scale(0.94);
+        transform: translate3d(0, 30px, 0) scale(0.93);
       }
       100% {
         opacity: 1;
@@ -526,6 +527,8 @@
     }
 
     .glass-btn {
+      --mx: 50%;
+      --my: 50%;
       position: relative;
       overflow: hidden;
       width: 100%;
@@ -546,7 +549,7 @@
       justify-content: center;
       gap: 8px;
       transition:
-        transform 0.34s var(--ease-spring),
+        transform 0.36s var(--ease-spring),
         background 0.22s var(--ease-apple),
         border-color 0.25s var(--ease-apple),
         box-shadow 0.35s var(--ease-apple),
@@ -560,7 +563,7 @@
       left: 6%;
       right: 6%;
       height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.58), transparent);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
       pointer-events: none;
     }
 
@@ -568,12 +571,14 @@
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(
-        125deg,
-        rgba(255, 255, 255, 0.09) 0%,
-        rgba(255, 255, 255, 0.02) 38%,
-        transparent 62%
-      );
+      background:
+        radial-gradient(240px circle at var(--mx) var(--my), var(--spotlight-color), transparent 65%),
+        linear-gradient(
+          125deg,
+          rgba(255, 255, 255, 0.09) 0%,
+          rgba(255, 255, 255, 0.02) 38%,
+          transparent 62%
+        );
       pointer-events: none;
     }
 
@@ -586,7 +591,21 @@
     }
 
     body.is-connected .btn-next .btn-sheen {
-      animation: lightSweep 1.2s var(--ease-apple) 0.16s forwards;
+      animation: lightSweep 1.25s var(--ease-apple) 0.16s forwards;
+    }
+
+    .ripple-wave {
+      position: absolute;
+      border-radius: 50%;
+      background: var(--ripple-color);
+      transform: translate(-50%, -50%) scale(0);
+      pointer-events: none;
+      animation: rippleOut 0.58s var(--ease-apple) forwards;
+    }
+
+    @keyframes rippleOut {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(3.4); opacity: 0; }
     }
 
     .glass-btn:hover {
@@ -595,9 +614,9 @@
 
     .glass-btn:active,
     .glass-btn.pressed {
-      transform: scale(0.968);
+      transform: scale(0.965);
       background: var(--btn-pressed-bg);
-      transition-duration: 0.12s;
+      transition-duration: 0.11s;
     }
 
     .btn-next,
@@ -611,7 +630,7 @@
         inset 0 1px 0 var(--next-sheen),
         inset 0 -1px 0 var(--glass-bottom-shadow),
         var(--card-shadow),
-        0 0 42px var(--violet-glow);
+        0 0 46px var(--violet-glow);
     }
 
     body.is-connected .btn-next {
@@ -619,18 +638,18 @@
         inset 0 1px 0 var(--next-sheen),
         inset 0 -1px 0 var(--glass-bottom-shadow),
         var(--card-shadow),
-        0 0 48px var(--violet-glow),
-        0 0 22px rgba(52, 211, 153, 0.14);
+        0 0 54px var(--violet-glow),
+        0 0 24px rgba(52, 211, 153, 0.16);
     }
 
     .btn-next:active,
     .btn-next.pressed {
-      transform: scale(0.968);
+      transform: scale(0.965);
       background: var(--next-pressed-bg);
       border-color: var(--next-pressed-border);
       color: var(--next-pressed-fg);
       box-shadow: var(--next-pressed-shadow);
-      transition-duration: 0.12s;
+      transition-duration: 0.11s;
     }
 
     .btn-next .label {
@@ -702,12 +721,14 @@
       .remote-view.unlocked .btn-prev,
       .remote-view.unlocked .sub-row,
       .status-pill.connected,
+      .status-pill.connected .status-dot,
       .status-pill.connected .status-dot::before,
       .status-pill.connected .status-dot::after,
       body.is-connected .topbar-sweep,
       body.is-connected .btn-next .btn-sheen,
       body.is-connected .ambient-aurora,
-      .room-code.linked {
+      .room-code.linked,
+      .ripple-wave {
         animation: none;
       }
     }
@@ -962,10 +983,37 @@
       }
     });
 
+    function spawnRipple(btnEl, e) {
+      const rect = btnEl.getBoundingClientRect();
+      const x = e && typeof e.clientX === "number" && e.clientX > 0 ? e.clientX - rect.left : rect.width / 2;
+      const y = e && typeof e.clientY === "number" && e.clientY > 0 ? e.clientY - rect.top : rect.height / 2;
+      const size = Math.max(rect.width, rect.height) * 0.55;
+
+      const ripple = document.createElement("span");
+      ripple.className = "ripple-wave";
+      ripple.style.width = `${size}px`;
+      ripple.style.height = `${size}px`;
+      ripple.style.left = `${x}px`;
+      ripple.style.top = `${y}px`;
+      btnEl.appendChild(ripple);
+      ripple.addEventListener("animationend", () => ripple.remove(), { once: true });
+    }
+
     function bindPressFeedback(btnEl, action) {
-      const startPress = () => {
+      const updateSpotlight = (e) => {
+        if (!e || typeof e.clientX !== "number") return;
+        const rect = btnEl.getBoundingClientRect();
+        const px = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
+        const py = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100;
+        btnEl.style.setProperty("--mx", `${px.toFixed(1)}%`);
+        btnEl.style.setProperty("--my", `${py.toFixed(1)}%`);
+      };
+
+      const startPress = (e) => {
         if (!isUnlocked) return;
+        updateSpotlight(e);
         btnEl.classList.add("pressed");
+        spawnRipple(btnEl, e);
       };
       const endPress = () => {
         btnEl.classList.remove("pressed");
@@ -974,6 +1022,7 @@
         }
       };
 
+      btnEl.addEventListener("pointermove", updateSpotlight);
       btnEl.addEventListener("pointerdown", startPress);
       btnEl.addEventListener("pointerup", () => {
         endPress();

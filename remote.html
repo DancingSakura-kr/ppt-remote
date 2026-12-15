@@ -117,7 +117,9 @@
     *, *::before, *::after {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
       user-select: none;
+      touch-action: manipulation;
     }
 
     html, body {
@@ -129,6 +131,7 @@
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
+      touch-action: manipulation;
       transition: background-color 0.35s var(--ease-apple), color 0.35s var(--ease-apple);
     }
 
@@ -175,6 +178,7 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      touch-action: manipulation;
     }
 
     .topbar {
@@ -286,6 +290,7 @@
       font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
+      touch-action: manipulation;
       transition: transform 0.25s var(--ease-apple), background 0.25s var(--ease-apple);
     }
 
@@ -472,6 +477,7 @@
       font-size: 14.5px;
       font-weight: 700;
       cursor: pointer;
+      touch-action: manipulation;
       transition: transform 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-apple);
     }
 
@@ -491,6 +497,7 @@
       flex-direction: column;
       gap: 12px;
       min-height: 0;
+      touch-action: manipulation;
     }
 
     .remote-view.unlocked {
@@ -554,6 +561,7 @@
         var(--card-shadow);
       color: var(--text-main);
       cursor: pointer;
+      touch-action: manipulation;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -836,6 +844,21 @@
     const SECRET_KEY = "sakura-ppt-secret-2026";
     const THEME_STORAGE_KEY = "ppt-remote-theme";
 
+    // 핀치 줌 방지 및 더블탭 확대 방지
+    document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
+    let lastTouchEnd = 0;
+    document.addEventListener(
+      "touchend",
+      (e) => {
+        const now = Date.now();
+        if (now - lastTouchEnd <= 300) {
+          e.preventDefault();
+        }
+        lastTouchEnd = now;
+      },
+      { passive: false }
+    );
+
     const params = new URLSearchParams(window.location.search);
     const token = (params.get("token") || "").trim();
 
@@ -1064,6 +1087,7 @@
       });
       btnEl.addEventListener("pointercancel", endPress);
       btnEl.addEventListener("pointerleave", endPress);
+      btnEl.addEventListener("dblclick", (e) => e.preventDefault());
     }
 
     function sendAction(action) {

@@ -151,7 +151,6 @@
     .room-badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
       font-weight: 600;
       letter-spacing: 0.2px;
       color: var(--text-main);
@@ -159,7 +158,7 @@
     }
 
     .room-code {
-      padding: 3px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
       background: var(--badge-bg);
       border: 1px solid var(--badge-border);
@@ -392,7 +391,6 @@
       background: var(--btn-pressed-bg);
     }
 
-    /* 다음 슬라이드: 평소에는 보라빛 유지 */
     .btn-next,
     .btn-next:hover,
     .btn-next:focus {
@@ -407,7 +405,6 @@
         0 0 36px var(--violet-glow);
     }
 
-    /* 다음 슬라이드: 누르는 동안만 다크/블랙 전환 */
     .btn-next:active,
     .btn-next.pressed {
       transform: scale(0.975);
@@ -490,11 +487,10 @@
   <main class="app">
     <header class="topbar">
       <div class="room-badge">
-        <span>채널</span>
         <span id="roomCode" class="room-code">암호화 보호 중</span>
       </div>
       <div class="topbar-right">
-        <button id="themeToggle" class="theme-btn" type="button">화이트</button>
+        <button id="themeToggle" class="theme-btn" type="button">테마:블랙</button>
         <div id="statusPill" class="status-pill">
           <span class="status-dot"></span>
           <span id="statusText">잠금 중</span>
@@ -566,7 +562,7 @@
     function applyTheme(theme) {
       const isWhite = theme === "white";
       document.body.classList.toggle("theme-white", isWhite);
-      themeToggleEl.textContent = isWhite ? "블랙" : "화이트";
+      themeToggleEl.textContent = isWhite ? "테마:화이트" : "테마:블랙";
       try {
         localStorage.setItem(THEME_STORAGE_KEY, isWhite ? "white" : "black");
       } catch (e) {}

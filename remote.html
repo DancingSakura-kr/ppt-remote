@@ -139,7 +139,6 @@
       color: var(--err-color);
     }
 
-    /* 비밀번호 잠금 카드 */
     .lock-screen {
       flex: 1;
       display: flex;
@@ -443,7 +442,7 @@
     <section id="lockScreen" class="lock-screen">
       <div class="lock-card">
         <h1 class="lock-title">리모컨 잠금</h1>
-        <p class="lock-sub">비밀번호를 입력해야 조작할 수 있습니다</p>
+        <p class="lock-sub">PC 화면에 표시된 4자리 번호를 입력하세요</p>
         <input
           id="pinInput"
           class="pin-input"
@@ -486,7 +485,6 @@
 
   <script>
     const SECRET_KEY = "sakura-ppt-secret-2026";
-    const ACCESS_PIN = "0607";
 
     const params = new URLSearchParams(window.location.search);
     const token = (params.get("token") || "").trim();
@@ -502,6 +500,8 @@
 
     let client = null;
     let targetTopic = "";
+    let expectedPin = "";
+    let decodedRoom = "";
     let isUnlocked = false;
     let mqttStarted = false;
 
@@ -540,33 +540,39 @@
         .slice(0, 24);
     }
 
-    async function connectRemoteMqtt() {
-      if (mqttStarted) return;
-      mqttStarted = true;
-
+    function parseTokenPayload() {
       if (!token) {
         roomCodeEl.textContent = "토큰 없음";
         setStatus("인증 토큰 누락", "error");
-        return;
+        return false;
       }
 
-      let decodedRoom = "";
       try {
-        decodedRoom = decodeToken(token).trim();
+        // 토큰 형식: "<12자리방코드>:<4자리PIN>"
+        const raw = decodeToken(token).trim();
+        const parts = raw.split(":");
+        if (parts.length !== 2) throw new Error("invalid format");
+        decodedRoom = parts[0].trim();
+        expectedPin = parts[1].trim();
+        if (!decodedRoom || !/^\d{4}$/.test(expectedPin)) {
+          throw new Error("invalid values");
+        }
+        return true;
       } catch (e) {
         roomCodeEl.textContent = "인증 오류";
         setStatus("잘못된 토큰", "error");
-        return;
+        return false;
       }
+    }
 
-      if (!decodedRoom) {
-        roomCodeEl.textContent = "인증 오류";
-        setStatus("잘못된 토큰", "error");
-        return;
-      }
+    const tokenValid = parseTokenPayload();
+
+    async function connectRemoteMqtt() {
+      if (mqttStarted || !tokenValid) return;
+      mqttStarted = true;
 
       roomCodeEl.textContent = "암호화 연결됨";
-      const channelHash = await sha256Hex(`${SECRET_KEY}:${decodedRoom}`);
+      const channelHash = await sha256Hex(`${SECRET_KEY}:${decodedRoom}:${expectedPin}`);
       targetTopic = `ppt-remote/${channelHash}/cmd`;
       setStatus("연결 중...", "");
 
@@ -595,15 +601,19 @@
     }
 
     function unlockRemote() {
+      if (!tokenValid) {
+        pinErrorEl.textContent = "유효한 QR 토큰이 아닙니다.";
+        return;
+      }
       const entered = pinInputEl.value.trim();
-      if (entered === ACCESS_PIN) {
+      if (entered === expectedPin) {
         isUnlocked = true;
         pinErrorEl.textContent = "";
         lockScreenEl.style.display = "none";
         remoteViewEl.classList.add("unlocked");
         connectRemoteMqtt();
       } else {
-        pinErrorEl.textContent = "비밀번호가 올바르지 않습니다.";
+        pinErrorEl.textContent = "4자리 비밀번호가 일치하지 않습니다.";
         pinInputEl.value = "";
         pinInputEl.focus();
       }

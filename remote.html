@@ -1,119 +1,141 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PPT 리모컨</title>
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-  <style>
-    * { box-sizing: border-box; touch-action: manipulation; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      padding: 16px;
-      gap: 14px;
-    }
-    .top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #1e293b;
-      padding: 12px 16px;
-      border-radius: 12px;
-      font-size: 14px;
-    }
-    .status-ok { color: #4ade80; font-weight: bold; }
-    .status-wait { color: #facc15; font-weight: bold; }
-    .main-btns {
-      flex: 1;
-      display: grid;
-      grid-template-rows: 1fr 1fr;
-      gap: 14px;
-    }
-    button {
-      border: none;
-      border-radius: 18px;
-      font-weight: 700;
-      color: #ffffff;
-      cursor: pointer;
-    }
-    button:active { transform: scale(0.98); opacity: 0.9; }
-    .btn-next { background: #2563eb; font-size: 32px; }
-    .btn-prev { background: #334155; font-size: 26px; }
-    .sub-btns {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    .btn-sub {
-      background: #1e293b;
-      border: 1px solid #475569;
-      padding: 16px;
-      font-size: 15px;
-      border-radius: 14px;
-    }
-  </style>
-</head>
-<body>
-  <div class="top">
-    <div>방 코드: <strong id="roomText">-</strong></div>
-    <div id="connStatus" class="status-wait">연결 중...</div>
-  </div>
+import base64
+import hashlib
+import json
+import tkinter as tk
+import uuid
+import paho.mqtt.client as mqtt
+import pyautogui
+import qrcode
+from PIL import ImageTk
 
-  <div class="main-btns">
-    <button class="btn-next" onclick="sendCmd('NEXT')">다음 슬라이드 ▶</button>
-    <button class="btn-prev" onclick="sendCmd('PREV')">◀ 이전 슬라이드</button>
-  </div>
+MQTT_BROKER = "broker.emqx.io"
+MQTT_PORT = 8084
+REMOTE_BASE_URL = "https://dancingsakura-kr.github.io/ppt-remote/remote.html"
+SECRET_KEY = "sakura-ppt-secret-2026"
 
-  <div class="sub-btns">
-    <button class="btn-sub" onclick="sendCmd('START')">슬라이드 쇼 시작 (F5)</button>
-    <button class="btn-sub" onclick="sendCmd('EXIT')">종료 (ESC)</button>
-  </div>
+pyautogui.FAILSAFE = False
 
-  <script>
-    const params = new URLSearchParams(window.location.search);
-    const roomId = (params.get("room") || "").trim().toUpperCase();
-    document.getElementById("roomText").textContent = roomId || "없음";
 
-    const statusEl = document.getElementById("connStatus");
-    let client = null;
+def encrypt_room_token(raw_room: str, secret: str) -> str:
+    data_bytes = raw_room.encode("utf-8")
+    key_bytes = secret.encode("utf-8")
+    cipher_bytes = bytes(b ^ key_bytes[i % len(key_bytes)] for i, b in enumerate(data_bytes))
+    return base64.urlsafe_b64encode(cipher_bytes).decode("ascii").rstrip("=")
 
-    if (!roomId) {
-      statusEl.textContent = "방 코드 누락";
-    } else {
-      client = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
-        clientId: "phone-" + Math.random().toString(16).slice(2, 10),
-        clean: true,
-        connectTimeout: 5000
-      });
 
-      client.on("connect", () => {
-        statusEl.textContent = "연결됨";
-        statusEl.className = "status-ok";
-      });
+def make_channel_hash(raw_room: str, secret: str) -> str:
+    digest = hashlib.sha256(f"{secret}:{raw_room}".encode("utf-8")).hexdigest()
+    return digest[:24]
 
-      client.on("reconnect", () => {
-        statusEl.textContent = "재연결 중...";
-        statusEl.className = "status-wait";
-      });
 
-      client.on("error", () => {
-        statusEl.textContent = "연결 오류";
-        statusEl.className = "status-wait";
-      });
-    }
+class PPTRemoteApp:
+    def __init__(self, root: tk.Tk):
+        self.root = root
+        self.root.title("PPT QR 리모컨 (PC)")
+        self.root.geometry("360x450")
+        self.root.resizable(False, False)
 
-    function sendCmd(action) {
-      if (!client || !client.connected || !roomId) return;
-      const topic = `ppt-remote/${roomId}/cmd`;
-      client.publish(topic, JSON.stringify({ action }), { qos: 0 });
-      if (navigator.vibrate) navigator.vibrate(25);
-    }
-  </script>
-</body>
-</html>
+        # 내부 방 코드는 화면에 노출하지 않고 토큰과 해시 채널로만 사용
+        self._internal_room = uuid.uuid4().hex[:12].upper()
+        self.token = encrypt_room_token(self._internal_room, SECRET_KEY)
+        self.channel_hash = make_channel_hash(self._internal_room, SECRET_KEY)
+        self.topic = f"ppt-remote/{self.channel_hash}/cmd"
+        self.pair_url = f"{REMOTE_BASE_URL}?token={self.token}"
+
+        self._build_ui()
+        self._start_mqtt()
+
+    def _build_ui(self):
+        tk.Label(
+            self.root,
+            text="폰 카메라로 QR코드를 스캔하세요",
+            font=("Malgun Gothic", 12, "bold"),
+            pady=12,
+        ).pack()
+
+        qr_img = qrcode.make(self.pair_url).resize((230, 230))
+        self.tk_qr = ImageTk.PhotoImage(qr_img)
+        tk.Label(self.root, image=self.tk_qr).pack()
+
+        tk.Label(
+            self.root,
+            text="보안 채널: 암호화 적용됨 (코드 비공개)",
+            font=("Malgun Gothic", 10, "bold"),
+            fg="#0f766e",
+            pady=10,
+        ).pack()
+
+        self.status_label = tk.Label(
+            self.root,
+            text="중계 서버 연결 중...",
+            font=("Malgun Gothic", 10),
+            fg="#555555",
+        )
+        self.status_label.pack(pady=4)
+
+        tk.Label(
+            self.root,
+            text="※ 파워포인트 슬라이드 쇼 화면을 한 번 클릭한 뒤 사용하세요.",
+            font=("Malgun Gothic", 9),
+            fg="#666666",
+            pady=8,
+        ).pack()
+
+    def _on_connect(self, client, userdata, flags, rc):
+        if rc == 0:
+            client.subscribe(self.topic)
+            self.root.after(
+                0, lambda: self.status_label.config(text="연결 대기 중 (암호화 채널)", fg="#15803d")
+            )
+        else:
+            self.root.after(
+                0, lambda: self.status_label.config(text=f"연결 실패 (코드: {rc})", fg="#b91c1c")
+            )
+
+    def _on_message(self, client, userdata, msg):
+        try:
+            payload = json.loads(msg.payload.decode("utf-8"))
+            action = payload.get("action", "")
+        except Exception:
+            action = msg.payload.decode("utf-8").strip()
+
+        if action == "NEXT":
+            pyautogui.press("right")
+        elif action == "PREV":
+            pyautogui.press("left")
+        elif action == "START":
+            pyautogui.press("f5")
+        elif action == "EXIT":
+            pyautogui.press("esc")
+
+        if action in {"NEXT", "PREV", "START", "EXIT"}:
+            self.root.after(
+                0, lambda act=action: self.status_label.config(text=f"수신 명령: {act}", fg="#0f766e")
+            )
+
+    def _start_mqtt(self):
+        self.client = mqtt.Client(
+            mqtt.CallbackAPIVersion.VERSION1,
+            client_id=f"pc-{self.channel_hash[:10]}",
+            transport="websockets",
+        )
+        self.client.tls_set()
+        self.client.on_connect = self._on_connect
+        self.client.on_message = self._on_message
+        self.client.connect_async(MQTT_BROKER, MQTT_PORT, keepalive=60)
+        self.client.loop_start()
+
+    def close(self):
+        try:
+            self.client.loop_stop()
+            self.client.disconnect()
+        except Exception:
+            pass
+        self.root.destroy()
+
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = PPTRemoteApp(root)
+    root.protocol("WM_DELETE_WINDOW", app.close)
+    root.mainloop()

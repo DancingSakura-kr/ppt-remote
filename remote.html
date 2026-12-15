@@ -7,14 +7,15 @@
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     :root {
-      --bg-base: #07090f;
-      --glass-bg: rgba(255, 255, 255, 0.055);
-      --glass-bg-hover: rgba(255, 255, 255, 0.09);
-      --glass-border: rgba(255, 255, 255, 0.13);
-      --glass-highlight: rgba(255, 255, 255, 0.22);
-      --text-main: #f5f7fb;
-      --text-sub: rgba(245, 247, 251, 0.62);
-      --accent-blue-glow: rgba(59, 130, 246, 0.35);
+      --bg-base: #040508;
+      --glass-surface: rgba(16, 20, 30, 0.56);
+      --glass-surface-hover: rgba(26, 32, 48, 0.68);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-border-bright: rgba(255, 255, 255, 0.28);
+      --glass-top-sheen: rgba(255, 255, 255, 0.34);
+      --text-main: #f7f9fc;
+      --text-sub: rgba(226, 232, 240, 0.62);
+      --accent-blue-glow: rgba(37, 99, 235, 0.36);
       --ok-color: #34d399;
       --warn-color: #fbbf24;
       --err-color: #f87171;
@@ -37,15 +38,17 @@
       overflow: hidden;
     }
 
+    /* 유리 굴절감을 살려주는 깊은 블랙 + 은은한 광원 배경 */
     .ambient-bg {
       position: fixed;
       inset: 0;
       z-index: 0;
       pointer-events: none;
       background:
-        radial-gradient(circle at 18% 15%, rgba(59, 130, 246, 0.22), transparent 45%),
-        radial-gradient(circle at 82% 78%, rgba(99, 102, 241, 0.16), transparent 48%),
-        linear-gradient(180deg, #090d16 0%, #05070c 100%);
+        radial-gradient(ellipse 75% 55% at 15% 12%, rgba(59, 130, 246, 0.24), transparent 60%),
+        radial-gradient(ellipse 70% 60% at 88% 82%, rgba(14, 165, 233, 0.14), transparent 62%),
+        radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.03), transparent 70%),
+        linear-gradient(180deg, #06080e 0%, #030407 100%);
     }
 
     .app {
@@ -62,37 +65,56 @@
     }
 
     .topbar {
+      position: relative;
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 11px 15px;
-      border-radius: 18px;
-      background: var(--glass-bg);
-      backdrop-filter: blur(20px) saturate(150%);
-      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      border-radius: 20px;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.09) 0%,
+        var(--glass-surface) 100%
+      );
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
       border: 1px solid var(--glass-border);
       box-shadow:
-        inset 0 1px 0 var(--glass-highlight),
-        0 10px 28px rgba(0, 0, 0, 0.45);
+        inset 0 1px 0 var(--glass-top-sheen),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.6),
+        0 14px 32px rgba(0, 0, 0, 0.65);
       font-size: 13px;
+    }
+
+    .topbar::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 8%;
+      right: 8%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+      pointer-events: none;
     }
 
     .room-badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       font-weight: 600;
       letter-spacing: 0.3px;
       color: var(--text-main);
     }
 
     .room-code {
-      padding: 3px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
       font-size: 12px;
-      color: #a5f3fc;
+      color: #bae6fd;
     }
 
     .status-pill {
@@ -130,15 +152,22 @@
 
     .glass-btn {
       position: relative;
+      overflow: hidden;
       width: 100%;
       border: 1px solid var(--glass-border);
-      border-radius: 26px;
-      background: var(--glass-bg);
-      backdrop-filter: blur(24px) saturate(160%);
-      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border-radius: 28px;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.085) 0%,
+        var(--glass-surface) 45%,
+        rgba(8, 10, 16, 0.72) 100%
+      );
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
       box-shadow:
-        inset 0 1px 0 var(--glass-highlight),
-        0 14px 34px rgba(0, 0, 0, 0.45);
+        inset 0 1px 0 var(--glass-top-sheen),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.7),
+        0 18px 38px rgba(0, 0, 0, 0.7);
       color: var(--text-main);
       cursor: pointer;
       display: flex;
@@ -149,9 +178,39 @@
       transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
 
+    /* 유리 패널 상단 사선/수평 반사광 */
+    .glass-btn::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 6%;
+      right: 6%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+      pointer-events: none;
+    }
+
+    .glass-btn::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        125deg,
+        rgba(255, 255, 255, 0.09) 0%,
+        rgba(255, 255, 255, 0.02) 38%,
+        transparent 60%
+      );
+      pointer-events: none;
+    }
+
     .glass-btn:hover {
-      background: var(--glass-bg-hover);
-      border-color: rgba(255, 255, 255, 0.22);
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.12) 0%,
+        var(--glass-surface-hover) 50%,
+        rgba(10, 13, 22, 0.75) 100%
+      );
+      border-color: var(--glass-border-bright);
     }
 
     .glass-btn:active,
@@ -159,51 +218,56 @@
       transform: scale(0.975);
     }
 
+    /* 다음 슬라이드: 스모키 딥 블루 글래스 */
     .btn-next {
       flex: 1.45;
       background: linear-gradient(
-        155deg,
-        rgba(59, 130, 246, 0.34) 0%,
-        rgba(37, 99, 235, 0.18) 55%,
-        rgba(255, 255, 255, 0.05) 100%
+        160deg,
+        rgba(96, 165, 250, 0.28) 0%,
+        rgba(37, 99, 235, 0.22) 48%,
+        rgba(10, 16, 32, 0.72) 100%
       );
-      border-color: rgba(147, 197, 253, 0.32);
+      border-color: rgba(147, 197, 253, 0.34);
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.34),
-        0 16px 38px rgba(0, 0, 0, 0.5),
-        0 0 32px var(--accent-blue-glow);
+        inset 0 1px 0 rgba(219, 234, 254, 0.45),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.7),
+        0 18px 42px rgba(0, 0, 0, 0.75),
+        0 0 36px var(--accent-blue-glow);
     }
 
     .btn-next:active,
     .btn-next.pressed {
       background: linear-gradient(
-        155deg,
-        rgba(59, 130, 246, 0.52) 0%,
-        rgba(37, 99, 235, 0.32) 100%
+        160deg,
+        rgba(96, 165, 250, 0.42) 0%,
+        rgba(37, 99, 235, 0.34) 100%
       );
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.45),
-        0 6px 18px rgba(0, 0, 0, 0.55),
-        0 0 40px rgba(59, 130, 246, 0.5);
+        inset 0 1px 0 rgba(255, 255, 255, 0.55),
+        0 8px 20px rgba(0, 0, 0, 0.75),
+        0 0 44px rgba(59, 130, 246, 0.52);
     }
 
     .btn-next .label {
       font-size: 24px;
       font-weight: 700;
       letter-spacing: -0.3px;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
     }
 
     .btn-next .sub {
       font-size: 12.5px;
-      color: rgba(219, 234, 254, 0.78);
+      color: rgba(224, 242, 254, 0.78);
     }
 
+    /* 이전 슬라이드: 짙은 옵시디언 글래스 */
     .btn-prev {
       flex: 1;
       background: linear-gradient(
-        160deg,
-        rgba(255, 255, 255, 0.075) 0%,
-        rgba(255, 255, 255, 0.03) 100%
+        165deg,
+        rgba(255, 255, 255, 0.085) 0%,
+        rgba(15, 19, 28, 0.62) 55%,
+        rgba(5, 7, 11, 0.8) 100%
       );
     }
 
@@ -231,7 +295,7 @@
 
     .btn-sub {
       min-height: 54px;
-      border-radius: 18px;
+      border-radius: 20px;
       padding: 10px 12px;
       font-size: 13.5px;
       font-weight: 600;
@@ -245,13 +309,13 @@
     }
 
     .btn-exit {
-      border-color: rgba(248, 113, 113, 0.22);
+      border-color: rgba(248, 113, 113, 0.24);
     }
 
     .btn-exit:active,
     .btn-exit.pressed {
-      background: rgba(248, 113, 113, 0.16);
-      border-color: rgba(248, 113, 113, 0.45);
+      background: rgba(248, 113, 113, 0.18);
+      border-color: rgba(248, 113, 113, 0.48);
     }
   </style>
 </head>

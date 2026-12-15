@@ -7,87 +7,105 @@
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     :root {
+      --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
+      --ease-spring: cubic-bezier(0.22, 1.18, 0.36, 1);
       --bg-base: #000000;
-      --ambient-grad: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255, 255, 255, 0.045), transparent 65%), #000000;
-      --ambient-connected: radial-gradient(ellipse 85% 50% at 50% -5%, rgba(139, 92, 246, 0.22), transparent 65%),
-                           radial-gradient(ellipse 60% 35% at 85% 10%, rgba(52, 211, 153, 0.12), transparent 60%);
-      --topbar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.045) 100%);
+      --ambient-grad: radial-gradient(ellipse 85% 50% at 50% -5%, rgba(255, 255, 255, 0.055), transparent 68%), #000000;
+      --aurora-1: radial-gradient(circle at 22% 12%, rgba(167, 139, 250, 0.34), transparent 52%);
+      --aurora-2: radial-gradient(circle at 82% 18%, rgba(52, 211, 153, 0.22), transparent 48%);
+      --aurora-3: radial-gradient(ellipse 90% 55% at 50% 100%, rgba(124, 58, 237, 0.18), transparent 65%);
+      --topbar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.045) 100%);
       --glass-surface: rgba(255, 255, 255, 0.045);
       --glass-surface-hover: rgba(255, 255, 255, 0.08);
       --glass-border: rgba(255, 255, 255, 0.14);
       --glass-border-bright: rgba(255, 255, 255, 0.28);
-      --glass-top-sheen: rgba(255, 255, 255, 0.36);
-      --glass-bottom-shadow: rgba(0, 0, 0, 0.85);
-      --card-shadow: 0 18px 38px rgba(0, 0, 0, 0.8);
+      --glass-top-sheen: rgba(255, 255, 255, 0.42);
+      --glass-bottom-shadow: rgba(0, 0, 0, 0.88);
+      --card-shadow: 0 20px 44px rgba(0, 0, 0, 0.85);
       --text-main: #f5f5f7;
       --text-sub: rgba(245, 245, 247, 0.58);
-      --badge-bg: rgba(255, 255, 255, 0.07);
+      --badge-bg: rgba(255, 255, 255, 0.075);
       --badge-border: rgba(255, 255, 255, 0.16);
       --badge-text: #e5e7eb;
-      --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.045) 50%, rgba(0, 0, 0, 0.82) 100%);
-      --btn-default-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.045) 48%, rgba(0, 0, 0, 0.78) 100%);
-      --btn-prev-bg: linear-gradient(170deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.025) 55%, rgba(0, 0, 0, 0.85) 100%);
+      --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.045) 50%, rgba(0, 0, 0, 0.84) 100%);
+      --btn-default-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.045) 48%, rgba(0, 0, 0, 0.8) 100%);
+      --btn-prev-bg: linear-gradient(170deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.025) 55%, rgba(0, 0, 0, 0.86) 100%);
       --btn-pressed-bg: rgba(255, 255, 255, 0.14);
-      --next-bg: linear-gradient(165deg, rgba(167, 139, 250, 0.30) 0%, rgba(124, 58, 237, 0.22) 52%, rgba(12, 8, 24, 0.82) 100%);
-      --next-border: rgba(196, 181, 253, 0.38);
-      --next-sheen: rgba(237, 233, 254, 0.48);
-      --next-sub: rgba(237, 233, 254, 0.78);
-      --next-text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+      --next-bg: linear-gradient(165deg, rgba(167, 139, 250, 0.34) 0%, rgba(124, 58, 237, 0.24) 52%, rgba(12, 8, 24, 0.84) 100%);
+      --next-border: rgba(196, 181, 253, 0.42);
+      --next-sheen: rgba(237, 233, 254, 0.55);
+      --next-sub: rgba(237, 233, 254, 0.82);
+      --next-text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
       --next-pressed-bg: #000000;
-      --next-pressed-border: rgba(255, 255, 255, 0.16);
+      --next-pressed-border: rgba(255, 255, 255, 0.18);
       --next-pressed-fg: #f5f5f7;
-      --next-pressed-sub: rgba(245, 245, 247, 0.6);
-      --next-pressed-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 16px rgba(0, 0, 0, 0.35);
-      --input-bg: rgba(255, 255, 255, 0.06);
-      --input-border: rgba(255, 255, 255, 0.2);
-      --violet-glow: rgba(139, 92, 246, 0.34);
+      --next-pressed-sub: rgba(245, 245, 247, 0.62);
+      --next-pressed-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 16px rgba(0, 0, 0, 0.35);
+      --input-bg: rgba(255, 255, 255, 0.065);
+      --input-border: rgba(255, 255, 255, 0.22);
+      --violet-glow: rgba(139, 92, 246, 0.38);
       --ok-color: #34d399;
-      --ok-glow: rgba(52, 211, 153, 0.35);
+      --ok-glow: rgba(52, 211, 153, 0.38);
       --warn-color: #fbbf24;
       --err-color: #f87171;
-      --sweep-grad: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.22) 50%, transparent 80%);
+      --sweep-grad: linear-gradient(
+        108deg,
+        transparent 15%,
+        rgba(255, 255, 255, 0.06) 35%,
+        rgba(255, 255, 255, 0.28) 50%,
+        rgba(255, 255, 255, 0.06) 65%,
+        transparent 85%
+      );
     }
 
     body.theme-white {
       --bg-base: #f4f4f6;
-      --ambient-grad: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(139, 92, 246, 0.08), transparent 65%), #f4f4f6;
-      --ambient-connected: radial-gradient(ellipse 85% 50% at 50% -5%, rgba(139, 92, 246, 0.16), transparent 65%),
-                           radial-gradient(ellipse 60% 35% at 85% 10%, rgba(21, 128, 61, 0.09), transparent 60%);
-      --topbar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.76) 100%);
-      --glass-surface: rgba(255, 255, 255, 0.82);
+      --ambient-grad: radial-gradient(ellipse 85% 50% at 50% -5%, rgba(139, 92, 246, 0.09), transparent 68%), #f4f4f6;
+      --aurora-1: radial-gradient(circle at 22% 12%, rgba(139, 92, 246, 0.22), transparent 52%);
+      --aurora-2: radial-gradient(circle at 82% 18%, rgba(16, 185, 129, 0.15), transparent 48%);
+      --aurora-3: radial-gradient(ellipse 90% 55% at 50% 100%, rgba(124, 58, 237, 0.12), transparent 65%);
+      --topbar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.78) 100%);
+      --glass-surface: rgba(255, 255, 255, 0.84);
       --glass-surface-hover: rgba(255, 255, 255, 0.96);
       --glass-border: rgba(0, 0, 0, 0.09);
       --glass-border-bright: rgba(0, 0, 0, 0.18);
-      --glass-top-sheen: rgba(255, 255, 255, 0.95);
+      --glass-top-sheen: rgba(255, 255, 255, 0.96);
       --glass-bottom-shadow: rgba(0, 0, 0, 0.06);
-      --card-shadow: 0 12px 28px rgba(0, 0, 0, 0.07);
+      --card-shadow: 0 14px 32px rgba(0, 0, 0, 0.075);
       --text-main: #111113;
       --text-sub: rgba(17, 17, 19, 0.56);
       --badge-bg: rgba(0, 0, 0, 0.05);
       --badge-border: rgba(0, 0, 0, 0.1);
       --badge-text: #27272a;
-      --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.86) 100%);
-      --btn-default-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 248, 250, 0.88) 100%);
-      --btn-prev-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 246, 248, 0.9) 100%);
+      --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 255, 255, 0.86) 100%);
+      --btn-default-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(248, 248, 250, 0.88) 100%);
+      --btn-prev-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(246, 246, 248, 0.9) 100%);
       --btn-pressed-bg: rgba(0, 0, 0, 0.07);
-      --next-bg: linear-gradient(165deg, rgba(167, 139, 250, 0.34) 0%, rgba(139, 92, 246, 0.22) 60%, rgba(255, 255, 255, 0.92) 100%);
-      --next-border: rgba(124, 58, 237, 0.34);
-      --next-sheen: rgba(255, 255, 255, 0.9);
-      --next-sub: rgba(76, 29, 149, 0.78);
+      --next-bg: linear-gradient(165deg, rgba(167, 139, 250, 0.36) 0%, rgba(139, 92, 246, 0.24) 60%, rgba(255, 255, 255, 0.92) 100%);
+      --next-border: rgba(124, 58, 237, 0.36);
+      --next-sheen: rgba(255, 255, 255, 0.95);
+      --next-sub: rgba(76, 29, 149, 0.8);
       --next-text-shadow: none;
-      --next-pressed-bg: linear-gradient(165deg, rgba(167, 139, 250, 0.48) 0%, rgba(139, 92, 246, 0.32) 60%, rgba(255, 255, 255, 0.96) 100%);
-      --next-pressed-border: rgba(124, 58, 237, 0.55);
+      --next-pressed-bg: linear-gradient(165deg, rgba(167, 139, 250, 0.5) 0%, rgba(139, 92, 246, 0.34) 60%, rgba(255, 255, 255, 0.96) 100%);
+      --next-pressed-border: rgba(124, 58, 237, 0.58);
       --next-pressed-fg: #111113;
-      --next-pressed-sub: rgba(76, 29, 149, 0.88);
-      --next-pressed-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 6px 18px rgba(124, 58, 237, 0.16);
+      --next-pressed-sub: rgba(76, 29, 149, 0.9);
+      --next-pressed-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 6px 18px rgba(124, 58, 237, 0.18);
       --input-bg: rgba(0, 0, 0, 0.045);
       --input-border: rgba(0, 0, 0, 0.16);
-      --violet-glow: rgba(139, 92, 246, 0.18);
+      --violet-glow: rgba(139, 92, 246, 0.2);
       --ok-color: #15803d;
-      --ok-glow: rgba(21, 128, 61, 0.24);
+      --ok-glow: rgba(21, 128, 61, 0.25);
       --warn-color: #b45309;
       --err-color: #dc2626;
-      --sweep-grad: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.75) 50%, transparent 80%);
+      --sweep-grad: linear-gradient(
+        108deg,
+        transparent 15%,
+        rgba(255, 255, 255, 0.25) 35%,
+        rgba(255, 255, 255, 0.88) 50%,
+        rgba(255, 255, 255, 0.25) 65%,
+        transparent 85%
+      );
     }
 
     *, *::before, *::after {
@@ -105,7 +123,7 @@
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
-      transition: background-color 0.25s ease, color 0.25s ease;
+      transition: background-color 0.35s var(--ease-apple), color 0.35s var(--ease-apple);
     }
 
     .ambient-bg {
@@ -118,18 +136,32 @@
 
     .ambient-aurora {
       position: fixed;
-      inset: 0;
+      inset: -12%;
       z-index: 0;
       pointer-events: none;
-      background: var(--ambient-connected);
+      background: var(--aurora-1), var(--aurora-2), var(--aurora-3);
+      filter: blur(22px);
       opacity: 0;
-      transform: scale(0.95);
-      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: scale(0.88) rotate(-3deg);
+      transition: opacity 1.1s var(--ease-apple), transform 1.2s var(--ease-apple);
     }
 
     body.is-connected .ambient-aurora {
       opacity: 1;
-      transform: scale(1);
+      transform: scale(1) rotate(0deg);
+      animation: auroraDrift 9s ease-in-out infinite alternate;
+    }
+
+    @keyframes auroraDrift {
+      0% {
+        transform: translate3d(-1.5%, -1%, 0) scale(1);
+      }
+      50% {
+        transform: translate3d(1.5%, 1.2%, 0) scale(1.04);
+      }
+      100% {
+        transform: translate3d(-0.8%, 1.5%, 0) scale(1.01);
+      }
     }
 
     .app {
@@ -155,19 +187,24 @@
       padding: 10px 13px;
       border-radius: 20px;
       background: var(--topbar-bg);
-      backdrop-filter: blur(26px) saturate(160%);
-      -webkit-backdrop-filter: blur(26px) saturate(160%);
+      backdrop-filter: blur(28px) saturate(175%);
+      -webkit-backdrop-filter: blur(28px) saturate(175%);
       border: 1px solid var(--glass-border);
       box-shadow:
         inset 0 1px 0 var(--glass-top-sheen),
         inset 0 -1px 0 var(--glass-bottom-shadow),
         var(--card-shadow);
       font-size: 13px;
-      transition: border-color 0.45s ease, box-shadow 0.45s ease;
+      transition: border-color 0.6s var(--ease-apple), box-shadow 0.6s var(--ease-apple);
     }
 
     body.is-connected .topbar {
-      border-color: rgba(52, 211, 153, 0.26);
+      border-color: rgba(52, 211, 153, 0.34);
+      box-shadow:
+        inset 0 1px 0 var(--glass-top-sheen),
+        inset 0 -1px 0 var(--glass-bottom-shadow),
+        var(--card-shadow),
+        0 0 28px rgba(52, 211, 153, 0.12);
     }
 
     .topbar::before {
@@ -177,7 +214,7 @@
       left: 8%;
       right: 8%;
       height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
       pointer-events: none;
     }
 
@@ -185,17 +222,17 @@
       position: absolute;
       inset: 0;
       background: var(--sweep-grad);
-      transform: translateX(-120%);
+      transform: translateX(-135%);
       pointer-events: none;
     }
 
     body.is-connected .topbar-sweep {
-      animation: lightSweep 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: lightSweep 1.15s var(--ease-apple) forwards;
     }
 
     @keyframes lightSweep {
-      0% { transform: translateX(-120%); }
-      100% { transform: translateX(120%); }
+      0% { transform: translateX(-135%); }
+      100% { transform: translateX(135%); }
     }
 
     .room-badge {
@@ -217,18 +254,19 @@
       font-size: 11.5px;
       color: var(--badge-text);
       white-space: nowrap;
-      transition: border-color 0.35s ease, box-shadow 0.35s ease, color 0.35s ease;
+      transition: border-color 0.45s var(--ease-apple), box-shadow 0.45s var(--ease-apple), color 0.45s var(--ease-apple);
     }
 
     .room-code.linked {
-      border-color: rgba(52, 211, 153, 0.48);
-      box-shadow: inset 0 1px 0 var(--glass-top-sheen), 0 0 16px var(--ok-glow);
-      animation: badgeSettle 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: var(--ok-color);
+      box-shadow: inset 0 1px 0 var(--glass-top-sheen), 0 0 18px var(--ok-glow);
+      animation: badgeSettle 0.65s var(--ease-spring);
     }
 
     @keyframes badgeSettle {
-      0% { transform: scale(0.92); opacity: 0.7; }
-      55% { transform: scale(1.04); }
+      0% { transform: scale(0.88); opacity: 0.5; }
+      65% { transform: scale(1.06); opacity: 1; }
       100% { transform: scale(1); opacity: 1; }
     }
 
@@ -248,10 +286,11 @@
       font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
+      transition: transform 0.25s var(--ease-apple), background 0.25s var(--ease-apple);
     }
 
     .theme-btn:active {
-      transform: scale(0.95);
+      transform: scale(0.93);
     }
 
     .status-pill {
@@ -262,7 +301,7 @@
       font-size: 12px;
       color: var(--warn-color);
       white-space: nowrap;
-      transition: transform 0.25s ease, color 0.2s ease;
+      transition: transform 0.35s var(--ease-apple), color 0.3s var(--ease-apple);
     }
 
     .status-pill.hidden {
@@ -275,32 +314,41 @@
       height: 8px;
       border-radius: 50%;
       background: currentColor;
-      box-shadow: 0 0 8px currentColor;
+      box-shadow: 0 0 10px currentColor;
     }
 
+    .status-pill.connected .status-dot::before,
     .status-pill.connected .status-dot::after {
       content: "";
       position: absolute;
-      inset: -3px;
+      inset: -4px;
       border-radius: 50%;
       border: 1.5px solid currentColor;
-      animation: radarRipple 1.6s cubic-bezier(0.22, 1, 0.36, 1) 2;
+      pointer-events: none;
+    }
+
+    .status-pill.connected .status-dot::before {
+      animation: radarRipple 1.5s var(--ease-apple) 2;
+    }
+
+    .status-pill.connected .status-dot::after {
+      animation: radarRipple 1.5s var(--ease-apple) 0.35s 2;
     }
 
     @keyframes radarRipple {
       0% {
-        transform: scale(0.8);
-        opacity: 0.9;
+        transform: scale(0.75);
+        opacity: 0.95;
       }
       100% {
-        transform: scale(2.4);
+        transform: scale(2.8);
         opacity: 0;
       }
     }
 
     .status-pill.connected {
       color: var(--ok-color);
-      animation: statusPop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: statusPop 0.58s var(--ease-spring);
     }
 
     .status-pill.error {
@@ -308,9 +356,9 @@
     }
 
     @keyframes statusPop {
-      0% { transform: scale(0.86); }
-      60% { transform: scale(1.1); }
-      100% { transform: scale(1); }
+      0% { transform: scale(0.82); opacity: 0.6; }
+      60% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
     }
 
     .lock-screen {
@@ -319,12 +367,13 @@
       align-items: center;
       justify-content: center;
       padding: 8px 0;
-      transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: opacity 0.32s var(--ease-apple), transform 0.32s var(--ease-apple), filter 0.32s var(--ease-apple);
     }
 
     .lock-screen.leaving {
       opacity: 0;
-      transform: scale(0.94) translateY(-10px);
+      transform: scale(0.92) translateY(-14px);
+      filter: blur(6px);
       pointer-events: none;
     }
 
@@ -335,8 +384,8 @@
       padding: 32px 22px;
       border-radius: 28px;
       background: var(--card-bg);
-      backdrop-filter: blur(28px) saturate(160%);
-      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      backdrop-filter: blur(28px) saturate(170%);
+      -webkit-backdrop-filter: blur(28px) saturate(170%);
       border: 1px solid var(--glass-border);
       box-shadow:
         inset 0 1px 0 var(--glass-top-sheen),
@@ -349,14 +398,16 @@
     }
 
     .lock-card.shake {
-      animation: cardShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+      animation: cardShake 0.4s var(--ease-apple);
     }
 
     @keyframes cardShake {
-      10%, 90% { transform: translateX(-3px); }
-      20%, 80% { transform: translateX(5px); }
-      30%, 50%, 70% { transform: translateX(-6px); }
-      40%, 60% { transform: translateX(6px); }
+      15% { transform: translateX(-7px); }
+      30% { transform: translateX(7px); }
+      45% { transform: translateX(-5px); }
+      60% { transform: translateX(5px); }
+      75% { transform: translateX(-2px); }
+      100% { transform: translateX(0); }
     }
 
     .lock-card::before {
@@ -396,11 +447,12 @@
       text-align: center;
       outline: none;
       user-select: text;
+      transition: border-color 0.25s var(--ease-apple), box-shadow 0.25s var(--ease-apple);
     }
 
     .pin-input:focus {
-      border-color: rgba(139, 92, 246, 0.65);
-      box-shadow: 0 0 22px rgba(139, 92, 246, 0.22);
+      border-color: rgba(139, 92, 246, 0.72);
+      box-shadow: 0 0 24px rgba(139, 92, 246, 0.26);
     }
 
     .pin-btn {
@@ -410,17 +462,18 @@
       border: 1px solid var(--next-border);
       background: linear-gradient(
         165deg,
-        rgba(167, 139, 250, 0.34) 0%,
-        rgba(124, 58, 237, 0.24) 100%
+        rgba(167, 139, 250, 0.36) 0%,
+        rgba(124, 58, 237, 0.26) 100%
       );
       color: var(--text-main);
       font-size: 14.5px;
       font-weight: 700;
       cursor: pointer;
+      transition: transform 0.25s var(--ease-spring), box-shadow 0.25s var(--ease-apple);
     }
 
     .pin-btn:active {
-      transform: scale(0.97);
+      transform: scale(0.95);
     }
 
     .pin-error {
@@ -442,25 +495,25 @@
     }
 
     .remote-view.unlocked .btn-next {
-      animation: staggerRise 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+      animation: appleRise 0.68s var(--ease-spring) 0.04s both;
     }
 
     .remote-view.unlocked .btn-prev {
-      animation: staggerRise 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.11s both;
+      animation: appleRise 0.68s var(--ease-spring) 0.12s both;
     }
 
     .remote-view.unlocked .sub-row {
-      animation: staggerRise 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+      animation: appleRise 0.68s var(--ease-spring) 0.2s both;
     }
 
-    @keyframes staggerRise {
+    @keyframes appleRise {
       0% {
         opacity: 0;
-        transform: translateY(22px) scale(0.96);
+        transform: translate3d(0, 28px, 0) scale(0.94);
       }
       100% {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: translate3d(0, 0, 0) scale(1);
       }
     }
 
@@ -479,8 +532,8 @@
       border: 1px solid var(--glass-border);
       border-radius: 28px;
       background: var(--btn-default-bg);
-      backdrop-filter: blur(28px) saturate(160%);
-      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      backdrop-filter: blur(28px) saturate(175%);
+      -webkit-backdrop-filter: blur(28px) saturate(175%);
       box-shadow:
         inset 0 1px 0 var(--glass-top-sheen),
         inset 0 -1px 0 var(--glass-bottom-shadow),
@@ -492,7 +545,12 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, color 0.12s ease;
+      transition:
+        transform 0.34s var(--ease-spring),
+        background 0.22s var(--ease-apple),
+        border-color 0.25s var(--ease-apple),
+        box-shadow 0.35s var(--ease-apple),
+        color 0.2s var(--ease-apple);
     }
 
     .glass-btn::before {
@@ -502,7 +560,7 @@
       left: 6%;
       right: 6%;
       height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.52), transparent);
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.58), transparent);
       pointer-events: none;
     }
 
@@ -512,7 +570,7 @@
       inset: 0;
       background: linear-gradient(
         125deg,
-        rgba(255, 255, 255, 0.085) 0%,
+        rgba(255, 255, 255, 0.09) 0%,
         rgba(255, 255, 255, 0.02) 38%,
         transparent 62%
       );
@@ -523,12 +581,12 @@
       position: absolute;
       inset: 0;
       background: var(--sweep-grad);
-      transform: translateX(-130%);
+      transform: translateX(-140%);
       pointer-events: none;
     }
 
     body.is-connected .btn-next .btn-sheen {
-      animation: lightSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+      animation: lightSweep 1.2s var(--ease-apple) 0.16s forwards;
     }
 
     .glass-btn:hover {
@@ -537,8 +595,9 @@
 
     .glass-btn:active,
     .glass-btn.pressed {
-      transform: scale(0.975);
+      transform: scale(0.968);
       background: var(--btn-pressed-bg);
+      transition-duration: 0.12s;
     }
 
     .btn-next,
@@ -552,16 +611,26 @@
         inset 0 1px 0 var(--next-sheen),
         inset 0 -1px 0 var(--glass-bottom-shadow),
         var(--card-shadow),
-        0 0 36px var(--violet-glow);
+        0 0 42px var(--violet-glow);
+    }
+
+    body.is-connected .btn-next {
+      box-shadow:
+        inset 0 1px 0 var(--next-sheen),
+        inset 0 -1px 0 var(--glass-bottom-shadow),
+        var(--card-shadow),
+        0 0 48px var(--violet-glow),
+        0 0 22px rgba(52, 211, 153, 0.14);
     }
 
     .btn-next:active,
     .btn-next.pressed {
-      transform: scale(0.975);
+      transform: scale(0.968);
       background: var(--next-pressed-bg);
       border-color: var(--next-pressed-border);
       color: var(--next-pressed-fg);
       box-shadow: var(--next-pressed-shadow);
+      transition-duration: 0.12s;
     }
 
     .btn-next .label {
@@ -633,9 +702,12 @@
       .remote-view.unlocked .btn-prev,
       .remote-view.unlocked .sub-row,
       .status-pill.connected,
+      .status-pill.connected .status-dot::before,
       .status-pill.connected .status-dot::after,
       body.is-connected .topbar-sweep,
-      body.is-connected .btn-next .btn-sheen {
+      body.is-connected .btn-next .btn-sheen,
+      body.is-connected .ambient-aurora,
+      .room-code.linked {
         animation: none;
       }
     }
@@ -840,7 +912,7 @@
         if (isUnlocked) {
           setStatus("연결중", "connected");
           if (navigator.vibrate) {
-            navigator.vibrate([12, 35, 18]);
+            navigator.vibrate([10, 32, 16]);
           }
         }
       });
@@ -872,7 +944,7 @@
           lockScreenEl.style.display = "none";
           remoteViewEl.classList.add("unlocked");
           connectRemoteMqtt();
-        }, 210);
+        }, 260);
       } else {
         pinErrorEl.textContent = "4자리 비밀번호가 일치하지 않습니다.";
         lockCardEl.classList.remove("shake");
